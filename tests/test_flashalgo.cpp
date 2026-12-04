@@ -63,21 +63,30 @@ public:
     }
     bool waitHalted(int) override { return true; }
 
-    bool readMemory(quint32 address, int length, QByteArray *out) override
+    bool readMemory(std::uint32_t address, int length, std::vector<std::uint8_t> *out) override
     {
         if (address >= kFlash && address + length <= kFlash + kFlashSize)
-            *out = flash.mid(int(address - kFlash), length);
+        {
+            const QByteArray result = flash.mid(int(address - kFlash), length);
+            out->assign(reinterpret_cast<const std::uint8_t *>(result.constData()),
+                        reinterpret_cast<const std::uint8_t *>(result.constData()) + result.size());
+        }
         else if (address >= kRam && address + length <= kRam + kRamSize)
-            *out = ram.mid(int(address - kRam), length);
+        {
+            const QByteArray result = ram.mid(int(address - kRam), length);
+            out->assign(reinterpret_cast<const std::uint8_t *>(result.constData()),
+                        reinterpret_cast<const std::uint8_t *>(result.constData()) + result.size());
+        }
         else
-            return setError(QStringLiteral("bad read"));
+            return setError("bad read");
         return true;
     }
-    bool writeMemory(quint32 address, const QByteArray &data) override
+    bool writeMemory(std::uint32_t address, const std::vector<std::uint8_t> &data) override
     {
         if (address < kRam || address + data.size() > kRam + kRamSize)
-            return setError(QStringLiteral("bad write"));
-        ram.replace(int(address - kRam), int(data.size()), data);
+            return setError("bad write");
+        ram.replace(int(address - kRam), int(data.size()),
+                     QByteArray(reinterpret_cast<const char *>(data.data()), int(data.size())));
         return true;
     }
     bool readRegister(int index, quint32 *value) override

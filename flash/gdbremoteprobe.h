@@ -8,6 +8,8 @@
 #include <QTcpSocket>
 
 #include <functional>
+#include <cstdint>
+#include <vector>
 
 // 通过 GDB 远程串行协议（RSP）访问目标：J-Link 的 GDB Server、openocd 等都说这个协议。
 // 只实现烧录需要的那一小部分（m/M/p/P/c/D、qSupported、qRcmd、Ctrl-C）。
@@ -38,10 +40,10 @@ public:
     bool halt() override;
     bool resume() override;
     bool waitHalted(int timeoutMs) override;
-    bool readMemory(quint32 address, int length, QByteArray *out) override;
-    bool writeMemory(quint32 address, const QByteArray &data) override;
-    bool readRegister(int index, quint32 *value) override;
-    bool writeRegister(int index, quint32 value) override;
+    bool readMemory(std::uint32_t address, int length, std::vector<std::uint8_t> *out) override;
+    bool writeMemory(std::uint32_t address, const std::vector<std::uint8_t> &data) override;
+    bool readRegister(int index, std::uint32_t *value) override;
+    bool writeRegister(int index, std::uint32_t value) override;
 
     // 从 target.xml 里解析出 Probe::Register 对应的 GDB 寄存器编号（单独暴露给单元测试）；
     // 解析不出来的寄存器不在结果里，调用方沿用默认编号

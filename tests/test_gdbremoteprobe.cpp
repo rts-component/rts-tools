@@ -177,15 +177,15 @@ private slots:
         FakeGdbServer server;
         server.start();
         GdbRemoteProbe probe;
-        QVERIFY2(probe.open(server.port(), 3000), qPrintable(probe.lastError()));
+        QVERIFY2(probe.open(server.port(), 3000), probe.lastError().c_str());
 
-        QByteArray data;
-        QVERIFY2(probe.readMemory(0x1000, 300, &data), qPrintable(probe.lastError()));
+        std::vector<std::uint8_t> data;
+        QVERIFY2(probe.readMemory(0x1000, 300, &data), probe.lastError().c_str());
         QCOMPARE(data.size(), 300);
         for (int i = 0; i < 300; ++i)
-            QCOMPARE(quint8(data[i]), quint8((0x1000 + i) & 0xFF));
+            QCOMPARE(data[i], std::uint8_t((0x1000 + i) & 0xFF));
 
-        QVERIFY2(probe.writeMemory(0x20000000, QByteArray(300, 'x')), qPrintable(probe.lastError()));
+        QVERIFY2(probe.writeMemory(0x20000000, std::vector<std::uint8_t>(300, 'x')), probe.lastError().c_str());
         probe.close();
         server.stopServer();
         server.wait();
@@ -211,9 +211,9 @@ private slots:
         server.start();
         GdbRemoteProbe probe;
         QVERIFY(probe.open(server.port(), 3000));
-        QByteArray data;
+        std::vector<std::uint8_t> data;
         QVERIFY(!probe.readMemory(0xDEAD0000u, 4, &data));
-        QVERIFY(probe.lastError().contains(QStringLiteral("dead0000"), Qt::CaseInsensitive));
+        QVERIFY(QString::fromStdString(probe.lastError()).contains(QStringLiteral("dead0000"), Qt::CaseInsensitive));
         probe.close();
         server.stopServer();
         server.wait();
@@ -243,7 +243,7 @@ private slots:
         GdbRemoteProbe probe;
         QVERIFY(probe.open(server.port(), 3000));
         QVERIFY(probe.resume());
-        QVERIFY2(probe.waitHalted(2000), qPrintable(probe.lastError()));
+        QVERIFY2(probe.waitHalted(2000), probe.lastError().c_str());
         probe.close();
         server.stopServer();
         server.wait();
@@ -258,7 +258,7 @@ private slots:
         QVERIFY(probe.open(server.port(), 3000));
         QVERIFY(probe.resume());
         QVERIFY(!probe.waitHalted(300));
-        QVERIFY(probe.lastError().contains(QStringLiteral("Timed out")));
+        QVERIFY(QString::fromStdString(probe.lastError()).contains(QStringLiteral("Timed out")));
         probe.close();
         server.stopServer();
         server.wait();
@@ -271,7 +271,7 @@ private slots:
         server.start();
         GdbRemoteProbe probe;
         QVERIFY(probe.open(server.port(), 3000));
-        QVERIFY2(probe.reset(), qPrintable(probe.lastError()));
+        QVERIFY2(probe.reset(), probe.lastError().c_str());
         probe.close();
         server.stopServer();
         server.wait();
@@ -339,10 +339,12 @@ private slots:
         GdbRemoteProbe probe;
         QVERIFY(probe.open(server.port(), 3000));
         QVERIFY2(probe.writeRegisters({{Probe::R0, 1}, {Probe::R1, 2}, {Probe::PC, 0x20000010}}),
-                 qPrintable(probe.lastError()));
-        QVector<quint32> values;
-        QVERIFY2(probe.readRegisters({Probe::PC, Probe::R0}, &values), qPrintable(probe.lastError()));
-        QCOMPARE(values, QVector<quint32>({0x1122330Fu, 0x11223300u}));
+                 probe.lastError().c_str());
+        std::vector<std::uint32_t> values;
+        QVERIFY2(probe.readRegisters({Probe::PC, Probe::R0}, &values), probe.lastError().c_str());
+        QCOMPARE(values.size(), std::size_t(2));
+        QCOMPARE(values[0], std::uint32_t(0x1122330Fu));
+        QCOMPARE(values[1], std::uint32_t(0x11223300u));
         probe.close();
         server.stopServer();
         server.wait();
@@ -372,7 +374,7 @@ private slots:
         canceller.join();
         QVERIFY(!halted);
         QVERIFY(timer.elapsed() < 3000); // 远小于 10 秒超时
-        QCOMPARE(probe.lastError(), QStringLiteral("Cancelled"));
+        QCOMPARE(QString::fromStdString(probe.lastError()), QStringLiteral("Cancelled"));
         probe.close();
         server.stopServer();
         server.wait();
@@ -384,14 +386,14 @@ private slots:
         GdbRemoteProbe probe;
         probe.setCancelCheck([] { return true; });
         QVERIFY(!probe.open(1, 5000)); // 没有服务器在听，应立刻因取消而返回
-        QCOMPARE(probe.lastError(), QStringLiteral("Cancelled"));
+        QCOMPARE(QString::fromStdString(probe.lastError()), QStringLiteral("Cancelled"));
     }
 
     void openFailsWhenServerIsGone()
     {
         GdbRemoteProbe probe;
         QVERIFY(!probe.open(1, 300, [] { return false; }));
-        QVERIFY(probe.lastError().contains(QStringLiteral("exited")));
+        QVERIFY(QString::fromStdString(probe.lastError()).contains(QStringLiteral("exited")));
     }
 };
 

@@ -106,11 +106,11 @@ bool GdbRemoteProbe::open(quint16 port, int timeoutMs, const std::function<bool(
             break;
         m_socket.abort();
         if (cancelled())
-            return setError(QObject::tr("Cancelled"));
+            return setError(QObject::tr("Cancelled").toStdString());
         if (alive && !alive())
-            return setError(QObject::tr("The GDB server exited before accepting a connection"));
+            return setError(QObject::tr("The GDB server exited before accepting a connection").toStdString());
         if (timer.elapsed() >= timeoutMs)
-            return setError(QObject::tr("Cannot connect to the GDB server on port %1").arg(port));
+            return setError(QObject::tr("Cannot connect to the GDB server on port %1").arg(port).toStdString());
         QThread::msleep(100);
     }
     m_socket.setSocketOption(QAbstractSocket::LowDelayOption, 1);
@@ -161,7 +161,7 @@ bool GdbRemoteProbe::sendPacket(const QByteArray &payload)
     for (int attempt = 0; attempt < kMaxResend; ++attempt) {
         m_socket.write(packet);
         if (!m_socket.waitForBytesWritten(2000))
-            return setError(QObject::tr("Failed to send to the GDB server"));
+            return setError(QObject::tr("Failed to send to the GDB server").toStdString());
 
         // 等对方的 '+'（收到）或 '-'（要求重发）
         QElapsedTimer timer;
@@ -182,10 +182,10 @@ bool GdbRemoteProbe::sendPacket(const QByteArray &payload)
                 return true;
             const int remaining = 2000 - int(timer.elapsed());
             if (remaining <= 0 || !fillBuffer(remaining))
-                return setError(QObject::tr("The GDB server did not respond"));
+                return setError(QObject::tr("The GDB server did not respond").toStdString());
         }
     }
-    return setError(QObject::tr("The GDB server rejected the packet"));
+    return setError(QObject::tr("The GDB server rejected the packet").toStdString());
 }
 
 bool GdbRemoteProbe::receivePacket(QByteArray *payload, int timeoutMs)
@@ -214,14 +214,14 @@ bool GdbRemoteProbe::receivePacket(QByteArray *payload, int timeoutMs)
         }
         const int remaining = timeoutMs - int(timer.elapsed());
         if (remaining <= 0 || !fillBuffer(remaining))
-            return setError(QObject::tr("The GDB server did not respond"));
+            return setError(QObject::tr("The GDB server did not respond").toStdString());
     }
 }
 
 bool GdbRemoteProbe::transact(const QByteArray &payload, QByteArray *reply, int timeoutMs)
 {
     if (!isOpen())
-        return setError(QObject::tr("Not connected to the GDB server"));
+        return setError(QObject::tr("Not connected to the GDB server").toStdString());
     if (!sendPacket(payload))
         return false;
     while (true) {
@@ -240,7 +240,7 @@ bool GdbRemoteProbe::expectOk(const QByteArray &payload)
     if (!transact(payload, &reply))
         return false;
     if (reply != "OK")
-        return setError(QObject::tr("The GDB server replied \"%1\"").arg(QString::fromLatin1(reply)));
+        return setError(QObject::tr("The GDB server replied \"%1\"").arg(QString::fromLatin1(reply)).toStdString());
     return true;
 }
 
@@ -254,7 +254,7 @@ bool GdbRemoteProbe::monitor(const QString &command)
         return true;
     const bool isErrorCode = reply.size() == 3 && reply[0] == 'E';
     if (isErrorCode || reply.isEmpty())
-        return setError(QObject::tr("The GDB server replied \"%1\"").arg(QString::fromLatin1(reply)));
+        return setError(QObject::tr("The GDB server replied \"%1\"").arg(QString::fromLatin1(reply)).toStdString());
     return true;
 }
 
@@ -297,7 +297,7 @@ bool GdbRemoteProbe::reset()
 bool GdbRemoteProbe::resume()
 {
     if (!isOpen())
-        return setError(QObject::tr("Not connected to the GDB server"));
+        return setError(QObject::tr("Not connected to the GDB server").toStdString());
     if (!sendPacket("c"))
         return false;
     m_running = true;
@@ -397,12 +397,12 @@ bool GdbRemoteProbe::waitHalted(int timeoutMs)
     while (true) {
         if (cancelled()) {
             interrupt();
-            return setError(QObject::tr("Cancelled"));
+            return setError(QObject::tr("Cancelled").toStdString());
         }
         const int remaining = timeoutMs - int(timer.elapsed());
         if (remaining <= 0) {
             interrupt(); // 超时：把内核强制停住，免得它在后台继续跑
-            return setError(QObject::tr("Timed out waiting for the target to stop"));
+            return setError(QObject::tr("Timed out waiting for the target to stop").toStdString());
         }
         if (!receivePacket(&reply, qMin(remaining, kPollSliceMs)))
             continue; // 这一小段没有数据，回到循环检查取消和总超时
@@ -413,12 +413,12 @@ bool GdbRemoteProbe::waitHalted(int timeoutMs)
         }
         if (!reply.isEmpty() && (reply[0] == 'W' || reply[0] == 'X')) {
             m_running = false;
-            return setError(QObject::tr("The target exited unexpectedly"));
+            return setError(QObject::tr("The target exited unexpectedly").toStdString());
         }
     }
 }
 
-bool GdbRemoteProbe::readMemory(quint32 address, int length, QByteArray *out)
+bool GdbRemoteProbe::readMemory(std::uint32_t address, int length, std::vector<std::uint8_t> *out)
 {
     out->clear();
     const int chunk = qMax(16, (m_packetSize - 16) / 2); // 回复是十六进制，一字节占两个字符
@@ -430,49 +430,51 @@ bool GdbRemoteProbe::readMemory(quint32 address, int length, QByteArray *out)
         const QByteArray bytes = QByteArray::fromHex(reply);
         if (reply.size() == 3 && reply[0] == 'E')
             return setError(QObject::tr("Cannot read target memory at 0x%1")
-                                    .arg(address + quint32(done), 8, 16, QLatin1Char('0')));
+                                    .arg(address + quint32(done), 8, 16, QLatin1Char('0')).toStdString());
         if (bytes.size() != count)
             return setError(QObject::tr("Short read from target memory at 0x%1")
-                                    .arg(address + quint32(done), 8, 16, QLatin1Char('0')));
-        out->append(bytes);
+                                    .arg(address + quint32(done), 8, 16, QLatin1Char('0')).toStdString());
+        out->insert(out->end(), bytes.cbegin(), bytes.cend());
         done += count;
     }
     return true;
 }
 
-bool GdbRemoteProbe::writeMemory(quint32 address, const QByteArray &data)
+bool GdbRemoteProbe::writeMemory(std::uint32_t address, const std::vector<std::uint8_t> &data)
 {
     const int chunk = qMax(16, (m_packetSize - 48) / 2);
-    for (int done = 0; done < data.size();) {
-        const int count = qMin(chunk, int(data.size()) - done);
+    for (std::size_t done = 0; done < data.size();) {
+        const int count = qMin(chunk, int(data.size()) - int(done));
+        QByteArray bytes(reinterpret_cast<const char *>(data.data() + done), count);
         const QByteArray request = "M" + hexValue(address + quint32(done)) + ","
-                + hexValue(quint32(count)) + ":" + data.mid(done, count).toHex();
+                + hexValue(quint32(count)) + ":" + bytes.toHex();
         if (!expectOk(request))
             return setError(QObject::tr("Cannot write target memory at 0x%1: %2")
                                     .arg(address + quint32(done), 8, 16, QLatin1Char('0'))
-                                    .arg(lastError()));
+                                    .arg(QString::fromStdString(lastError())).toStdString());
         done += count;
     }
     return true;
 }
 
-bool GdbRemoteProbe::readRegister(int index, quint32 *value)
+bool GdbRemoteProbe::readRegister(int index, std::uint32_t *value)
 {
     QByteArray reply;
     if (!transact("p" + hexValue(quint32(registerNumber(index))), &reply))
         return false;
     const QByteArray bytes = QByteArray::fromHex(reply);
     if (bytes.size() != 4)
-        return setError(QObject::tr("Cannot read register %1").arg(index));
+        return setError(QObject::tr("Cannot read register %1").arg(index).toStdString());
     *value = 0;
     for (int i = 0; i < 4; ++i)
         *value |= quint32(quint8(bytes[i])) << (8 * i);
     return true;
 }
 
-bool GdbRemoteProbe::writeRegister(int index, quint32 value)
+bool GdbRemoteProbe::writeRegister(int index, std::uint32_t value)
 {
     if (!expectOk("P" + hexValue(quint32(registerNumber(index))) + "=" + littleEndianHex(value)))
-        return setError(QObject::tr("Cannot write register %1: %2").arg(index).arg(lastError()));
+        return setError(QObject::tr("Cannot write register %1: %2").arg(index)
+                                .arg(QString::fromStdString(lastError())).toStdString());
     return true;
 }

@@ -21,6 +21,18 @@ quint32 alignUp(quint32 value, quint32 alignment)
     return (value + alignment - 1) / alignment * alignment;
 }
 
+std::vector<std::uint8_t> fromQByteArray(const QByteArray &data)
+{
+    return std::vector<std::uint8_t>(
+            reinterpret_cast<const std::uint8_t *>(data.constData()),
+            reinterpret_cast<const std::uint8_t *>(data.constData()) + data.size());
+}
+
+QByteArray toQByteArray(const std::vector<std::uint8_t> &data)
+{
+    return QByteArray(reinterpret_cast<const char *>(data.data()), int(data.size()));
+}
+
 QString hex(quint32 value)
 {
     return QStringLiteral("0x%1").arg(value, 8, 16, QLatin1Char('0'));
@@ -82,11 +94,11 @@ bool FlashAlgo::load()
     block.append(m_flm.image);
     log(QObject::tr("Downloading flash algorithm to RAM at %1 (%2 bytes)")
                 .arg(hex(m_ramAddress)).arg(block.size()));
-    if (!m_probe.halt() || !m_probe.writeMemory(m_ramAddress, block))
-        return fail(m_probe.lastError());
+    if (!m_probe.halt() || !m_probe.writeMemory(m_ramAddress, fromQByteArray(block)))
+        return fail(QString::fromStdString(m_probe.lastError()));
 
-    QByteArray readBack;
-    if (!m_probe.readMemory(m_ramAddress, int(block.size()), &readBack) || readBack != block)
+    std::vector<std::uint8_t> readBack;
+    if (!m_probe.readMemory(m_ramAddress, int(block.size()), &readBack) || toQByteArray(readBack) != block)
         return fail(QObject::tr("The flash algorithm in target RAM does not read back correctly; "
                                 "check the RAM address/size"));
     return true;
@@ -96,23 +108,25 @@ bool FlashAlgo::call(int entryOffset, const QVector<quint32> &args, int timeoutM
 {
     const quint32 entry = (m_codeAddress + quint32(entryOffset)) & ~1u;
     // 只写这个函数用到的参数寄存器：每写一个都是一次和探针的往返，调用又非常频繁（每页一次）
-    QVector<QPair<int, quint32>> registers;
+    std::vector<std::pair<int, std::uint32_t>> registers;
     for (int i = 0; i < args.size() && i < 4; ++i)
-        registers.append({Probe::R0 + i, args[i]});
-    registers.append({{Probe::R9, m_staticBase},
-                      {Probe::SP, m_stackTop},
-                      {Probe::LR, m_ramAddress | 1u},
-                      {Probe::PC, entry},
-                      {Probe::XPSR, kThumbState}});
+        registers.emplace_back(Probe::R0 + i, args[i]);
+    registers.insert(registers.end(), {
+        {Probe::R9, m_staticBase},
+        {Probe::SP, m_stackTop},
+        {Probe::LR, m_ramAddress | 1u},
+        {Probe::PC, entry},
+        {Probe::XPSR, kThumbState}
+    });
     const bool ok = m_probe.writeRegisters(registers);
     if (!ok || !m_probe.resume())
-        return fail(m_probe.lastError());
+        return fail(QString::fromStdString(m_probe.lastError()));
     if (!m_probe.waitHalted(timeoutMs))
-        return fail(m_probe.lastError());
+        return fail(QString::fromStdString(m_probe.lastError()));
 
-    QVector<quint32> values;
+    std::vector<std::uint32_t> values;
     if (!m_probe.readRegisters({Probe::PC, Probe::R0}, &values) || values.size() != 2)
-        return fail(m_probe.lastError());
+        return fail(QString::fromStdString(m_probe.lastError()));
     const quint32 pc = values[0];
     *result = values[1];
     if ((pc & ~1u) != m_ramAddress && (pc & ~1u) != m_ramAddress + 4)
@@ -231,8 +245,8 @@ bool FlashAlgo::program(const QVector<FirmwareSegment> &segments)
     for (auto it = pages.cbegin(); it != pages.cend(); ++it) {
         if (isCancelled())
             return fail(QObject::tr("Cancelled"));
-        if (!m_probe.writeMemory(m_bufferAddress, it.value()))
-            return fail(m_probe.lastError());
+        if (!m_probe.writeMemory(m_bufferAddress, fromQByteArray(it.value())))
+            return fail(QString::fromStdString(m_probe.lastError()));
         quint32 result = 0;
         if (!call(m_flm.programPageOffset, {it.key(), m_flm.pageSize, m_bufferAddress}, timeout, &result))
             return false;
@@ -280,13 +294,14 @@ bool FlashAlgo::verify(Probe &probe, const QVector<FirmwareSegment> &segments,
             }
             const int count = int(qMin<qsizetype>(kVerifyBlock, segment.data.size() - pos));
             const quint32 address = segment.address + quint32(pos);
-            QByteArray actual;
+            std::vector<std::uint8_t> actual;
             if (!probe.readMemory(address, count, &actual)) {
-                *error = probe.lastError();
+                *error = QString::fromStdString(probe.lastError());
                 return false;
             }
             const QByteArray expected = segment.data.mid(pos, count);
-            if (actual != expected) {
+            const QByteArray actualBytes = toQByteArray(actual);
+            if (actualBytes != expected) {
                 int index = 0;
                 while (index < count && actual[index] == expected[index])
                     ++index;

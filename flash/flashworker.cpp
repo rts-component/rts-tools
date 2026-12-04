@@ -193,7 +193,7 @@ void FlashWorker::run(const FlashRequest &request)
             connected = true;
             break;
         }
-        connectError = probe.lastError();
+        connectError = QString::fromStdString(probe.lastError());
         const QString serverOutput = server.output().trimmed();
         if (!serverOutput.isEmpty())
             connectError += QLatin1Char('\n') + serverOutput;
@@ -209,9 +209,9 @@ void FlashWorker::run(const FlashRequest &request)
     if (m_cancel)
         return done(false, cancelledMessage);
     if (!probe.reset()) {
-        emit log(tr("Reset failed (%1), trying to halt only").arg(probe.lastError()));
+        emit log(tr("Reset failed (%1), trying to halt only").arg(QString::fromStdString(probe.lastError())));
         if (!probe.halt())
-            return done(false, probe.lastError());
+            return done(false, QString::fromStdString(probe.lastError()));
     }
 
     bool success = false;
@@ -254,11 +254,13 @@ void FlashWorker::run(const FlashRequest &request)
         // 复位后内核停在复位向量，随后 detach，J-Link 服务器会放开内核让程序跑起来
         // OpenOCD 在 detach 时不会放开内核，所以复位后要明确让它跑起来
         if (!probe.reset() || (dapLink && !probe.runFreely(QStringLiteral("resume"))))
-            message += QLatin1Char('\n') + tr("Warning: the target could not be reset: %1").arg(probe.lastError());
+            message += QLatin1Char('\n') + tr("Warning: the target could not be reset: %1")
+                    .arg(QString::fromStdString(probe.lastError()));
     } else if (!success) {
         // 失败/取消：内核可能还停在算法的 RAM 残片里，复位一次让目标回到干净的状态
         if (!probe.reset())
-            emit log(tr("Reset after failure did not succeed: %1").arg(probe.lastError()));
+            emit log(tr("Reset after failure did not succeed: %1")
+                             .arg(QString::fromStdString(probe.lastError())));
     }
     probe.close();
     server.stop();
