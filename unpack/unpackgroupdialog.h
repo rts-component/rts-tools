@@ -1,6 +1,7 @@
 #ifndef UNPACKGROUPDIALOG_H
 #define UNPACKGROUPDIALOG_H
 
+#include "common/dialog.h"
 #include "unpack/unpackconfig.h"
 
 #include <QDialog>
@@ -12,7 +13,7 @@ class QLineEdit;
 class QTableWidget;
 
 // 编辑一行（分组）：名称、分隔符、列名
-class UnpackGroupDialog : public QDialog
+class UnpackGroupDialog : public IndependentDialog
 {
     Q_OBJECT
 

@@ -1,6 +1,7 @@
 #ifndef HIGHLIGHTDIALOG_H
 #define HIGHLIGHTDIALOG_H
 
+#include "common/dialog.h"
 #include "highlight/highlightrule.h"
 
 #include <QDialog>
@@ -8,7 +9,7 @@
 class QTableWidget;
 
 // 编辑“正则 + 颜色”的高亮规则；改动即时发出，供主窗口实时应用
-class HighlightDialog : public QDialog
+class HighlightDialog : public IndependentDialog
 {
     Q_OBJECT
 

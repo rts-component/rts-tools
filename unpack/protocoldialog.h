@@ -1,6 +1,7 @@
 #ifndef PROTOCOLDIALOG_H
 #define PROTOCOLDIALOG_H
 
+#include "common/dialog.h"
 #include "unpack/protocolparser.h"
 
 #include <QDialog>
@@ -13,7 +14,7 @@ class QLineEdit;
 class QTableWidget;
 
 // 协议帧编辑：顶部按钮添加字段，左侧是字段列表（可上移/下移/删除），右侧是选中字段的属性。
-class ProtocolDialog : public QDialog
+class ProtocolDialog : public IndependentDialog
 {
     Q_OBJECT
 

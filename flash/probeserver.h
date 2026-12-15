@@ -21,6 +21,8 @@ public:
         Kind kind = Kind::JLink;
         QString device;     // 芯片名，J-Link 必须知道（如 STM32F103C8，不确定时可用 Cortex-M3）；OpenOCD 不用
         int speedKHz = 4000;
+        // 仅 J-Link：连接时不要停住内核（在线变量监视用；烧录仍需要在连接后由流程自己 halt）
+        bool noHalt = false;
     };
 
     // OpenOCD（CMSIS-DAP）的命令行；RTT 也用它，所以单独提供。preInit 在 init 前执行，postInit 在 init 后

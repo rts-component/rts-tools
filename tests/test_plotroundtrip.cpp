@@ -12,6 +12,7 @@ class TestPlotRoundTrip : public QObject
 private slots:
     void streamsSamplesAndColors();
     void reconnectResyncsRecentSamples();
+    void mergesGroupsFromMultipleOwners();
 
 private:
     static PlotServer::GroupDefinition makeGroup();
@@ -108,6 +109,48 @@ void TestPlotRoundTrip::reconnectResyncsRecentSamples()
     // 各系列共用一张表（一行 = 一次采样），size() 就是行数
     QVERIFY(!client.series().isEmpty());
     QCOMPARE(client.series().first().samples.size(), 30); // 全部 30 个点，没有重复
+}
+
+// 多个面板（如解包与 ARM Debug）共用同一个 PlotServer：各自的组都要出现在端点清单里，
+// 一方清空分组不能影响另一方。
+void TestPlotRoundTrip::mergesGroupsFromMultipleOwners()
+{
+    PlotServer server;
+    QSignalSpy changedSpy(&server, &PlotServer::groupsChanged);
+
+    PlotServer::GroupDefinition unpack;
+    unpack.key = QStringLiteral("unpack");
+    PlotServer::SeriesDefinition unpackSeries;
+    unpackSeries.key = QStringLiteral("unpack:0");
+    unpackSeries.title = QStringLiteral("u0");
+    unpack.series.append(unpackSeries);
+
+    PlotServer::GroupDefinition debug;
+    debug.key = QStringLiteral("armdebug");
+    PlotServer::SeriesDefinition debugSeries;
+    debugSeries.key = QStringLiteral("armdebug:0");
+    debugSeries.title = QStringLiteral("d0");
+    debug.series.append(debugSeries);
+
+    server.syncSeriesFor(QStringLiteral("unpack"), {unpack});
+    QCOMPARE(server.groupKeys(), QStringList({QStringLiteral("unpack")}));
+
+    server.syncSeriesFor(QStringLiteral("armdebug"), {debug});
+    QVERIFY(server.groupKeys().contains(QStringLiteral("unpack")));
+    QVERIFY(server.groupKeys().contains(QStringLiteral("armdebug")));
+    QCOMPARE(server.groups().size(), 2);
+
+    const PlotEndpointFile file = [&server] {
+        server.writeEndpointsFile();
+        return readPlotEndpoints(defaultEndpointsFilePath());
+    }();
+    QVERIFY(file.valid);
+    QCOMPARE(file.groups.size(), 2);
+
+    server.syncSeriesFor(QStringLiteral("unpack"), {});
+    QVERIFY(!server.groupKeys().contains(QStringLiteral("unpack")));
+    QVERIFY(server.groupKeys().contains(QStringLiteral("armdebug")));
+    QVERIFY(changedSpy.count() >= 3);
 }
 
 QTEST_GUILESS_MAIN(TestPlotRoundTrip)

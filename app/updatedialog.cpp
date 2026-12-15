@@ -27,7 +27,7 @@ QString updateWorkDir()
 } // namespace
 
 UpdateDialog::UpdateDialog(const ReleaseInfo &info, QWidget *parent)
-    : QDialog(parent)
+    : IndependentDialog(parent)
     , m_info(info)
     , m_manager(new QNetworkAccessManager(this))
 {

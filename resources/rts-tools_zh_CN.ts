@@ -2,6 +2,382 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN">
 <context>
+    <name>ArmDebugPanel</name>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="129"/>
+        <location filename="../flash/armdebugpanel.cpp" line="868"/>
+        <source>Updating...</source>
+        <translation>更新中...</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="129"/>
+        <location filename="../flash/armdebugpanel.cpp" line="868"/>
+        <source>Update list</source>
+        <translation>更新列表</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="258"/>
+        <source>Select ELF file</source>
+        <translation>选择 ELF 文件</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="259"/>
+        <source>ELF / AXF (*.elf *.axf *.ELF *.AXF *.out);;All files (*)</source>
+        <translation>ELF / AXF (*.elf *.axf *.ELF *.AXF *.out);;所有文件 (*)</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="271"/>
+        <location filename="../flash/armdebugpanel.cpp" line="485"/>
+        <location filename="../flash/armdebugpanel.cpp" line="525"/>
+        <location filename="../flash/armdebugpanel.cpp" line="789"/>
+        <source>ARM Debug</source>
+        <translation>ARM 调试</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="275"/>
+        <source>Select an ELF or AXF file</source>
+        <translation>请选择一个 ELF 或 AXF 文件</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="280"/>
+        <source>Cannot open %1: %2</source>
+        <translation>无法打开 %1：%2</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="342"/>
+        <location filename="../flash/armdebugpanel.cpp" line="874"/>
+        <source>%1 symbols</source>
+        <translation>%1 个符号</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="454"/>
+        <source>Disconnect</source>
+        <translation>断开</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="454"/>
+        <source>Connect</source>
+        <translation>连接</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="461"/>
+        <source>Disconnecting...</source>
+        <translation>正在断开...</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="463"/>
+        <source>Error: %1</source>
+        <translation>错误：%1</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="466"/>
+        <source>Connected</source>
+        <translation>已连接</translation>
+    </message>
+    <message>
+        <source>Connected (ELF mismatch)</source>
+        <translation>已连接（ELF 与目标固件不一致）</translation>
+    </message>
+    <message>
+        <source>Target flash at 0x%1 does not match the loaded ELF (expected %2, read %3). Flash the firmware built from this ELF or load the matching ELF; displayed values may be from a different build.</source>
+        <translation>目标 flash 地址 0x%1 的内容与加载的 ELF 不一致（ELF 为 %2，实际读取 %3）。请烧录由该 ELF 构建的固件，或加载与板上固件匹配的 ELF；当前显示的值可能来自另一个构建版本。</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="468"/>
+        <source>Connecting...</source>
+        <translation>连接中...</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="470"/>
+        <source>Disconnected</source>
+        <translation>已断开</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="486"/>
+        <source>Enter the chip name (for example STM32F103C8)</source>
+        <translation>请输入芯片名(例如 STM32F103C8)</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="677"/>
+        <source>Draw this value as a curve in rts-plot</source>
+        <translation>在 rts-plot 中把该值画成曲线</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="678"/>
+        <source>Select the symbol and use a numeric format (up to 8 bytes) to plot</source>
+        <translation>勾选该符号并选择数值格式（最多 8 字节）后可以画曲线</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="707"/>
+        <source>Error</source>
+        <translation>错误</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="733"/>
+        <source>Char</source>
+        <translation>字符</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="735"/>
+        <source>String</source>
+        <translation>字符串</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="737"/>
+        <source>Decimal</source>
+        <translation>十进制</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="739"/>
+        <source>Binary</source>
+        <translation>二进制</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="741"/>
+        <source>Hex</source>
+        <translation>十六进制</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="860"/>
+        <source>ELF file</source>
+        <translation>ELF 文件</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="861"/>
+        <source>Path to .elf / .axf with symbols</source>
+        <translation>带符号表的 .elf / .axf 文件路径</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="862"/>
+        <source>Browse...</source>
+        <translation>浏览...</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="863"/>
+        <source>Load</source>
+        <translation>加载</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="864"/>
+        <source>Debug probe</source>
+        <translation>调试探针</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="865"/>
+        <source>SWD clock speed. Lower it if reading variables is unreliable</source>
+        <translation>SWD 时钟频率。如果读取变量不稳定请降低频率</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="866"/>
+        <source>Chip</source>
+        <translation>芯片</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="867"/>
+        <source>e.g. GD32C231F8P6TR, or Cortex-M23 if not listed</source>
+        <translation>例如 GD32C231F8P6TR，不在列表中可填 Cortex-M23</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="869"/>
+        <source>Get the supported device list from J-Link</source>
+        <translation>从 J-Link 获取支持的芯片列表</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="870"/>
+        <source>Refresh interval</source>
+        <translation>刷新间隔</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="871"/>
+        <source>How often the selected symbols are read from the target</source>
+        <translation>从目标读取所选符号值的周期</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="873"/>
+        <source>Filter symbols by name</source>
+        <translation>按名称筛选符号</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="875"/>
+        <source>Show</source>
+        <translation>显示</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="875"/>
+        <source>Symbol</source>
+        <translation>符号</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="875"/>
+        <source>Address</source>
+        <translation>地址</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="875"/>
+        <source>Size</source>
+        <translation>大小</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="876"/>
+        <source>Format</source>
+        <translation>格式</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="876"/>
+        <source>Value</source>
+        <translation>值</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebugpanel.cpp" line="876"/>
+        <source>Plot</source>
+        <translation>曲线</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>类型</translation>
+    </message>
+    <message>
+        <source>No DWARF type information</source>
+        <translation>没有 DWARF 类型信息</translation>
+    </message>
+    <message>
+        <source>Click to expand/collapse</source>
+        <translation>点击展开/折叠</translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>展开</translation>
+    </message>
+    <message>
+        <source>Structure/array rows are groups; select their members instead</source>
+        <translation>结构体/数组行是分组，请选择其成员</translation>
+    </message>
+    <message>
+        <source>Select Symbols...</source>
+        <translation>选择符号...</translation>
+    </message>
+    <message>
+        <source>%1 selected / %2 symbols</source>
+        <translation>已选 %1 / 共 %2 个符号</translation>
+    </message>
+    <message>
+        <source>Load an ELF or AXF file first</source>
+        <translation>请先加载 ELF 或 AXF 文件</translation>
+    </message>
+    <message>
+        <source>Use a numeric format (up to 8 bytes) to plot</source>
+        <translation>请使用数值格式（最多 8 字节）后画曲线</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>刷新</translation>
+    </message>
+    <message>
+        <source>Read this symbol from the target periodically</source>
+        <translation>周期从目标读取该符号</translation>
+    </message>
+    <message>
+        <source>Enable Refresh before plotting</source>
+        <translation>请先勾选刷新再画曲线</translation>
+    </message>
+    <message>
+        <source>Start Plot</source>
+        <translation>绘图</translation>
+    </message>
+    <message>
+        <source>Select at least one curve to plot</source>
+        <translation>请至少选择一条要绘制的曲线</translation>
+    </message>
+    <message>
+        <source>Plotting in progress; close the plot window to change curves</source>
+        <translation>正在绘图，关闭曲线窗口后才能修改曲线</translation>
+    </message>
+    <message>
+        <source>Open rts-plot for the checked curves</source>
+        <translation>为已勾选的曲线打开 rts-plot</translation>
+    </message>
+    <message>
+        <source>Check Plot on at least one refreshed numeric symbol</source>
+        <translation>请为至少一个已刷新的数值符号勾选 Plot</translation>
+    </message>
+    <message>
+        <source>Stop plotting before changing Refresh</source>
+        <translation>请先关闭绘图再修改刷新</translation>
+    </message>
+    <message>
+        <source>Stop plotting before changing curve selection</source>
+        <translation>请先关闭绘图再修改曲线选择</translation>
+    </message>
+    <message>
+        <source>Preselect this value as a curve; click Start Plot to draw</source>
+        <translation>预选该值为曲线，点击“绘图”开始绘制</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>删除</translation>
+    </message>
+</context>
+<context>
+    <name>ArmDebugSelectDialog</name>
+    <message>
+        <source>Select Symbols</source>
+        <translation>选择符号</translation>
+    </message>
+    <message>
+        <source>Check the symbols to monitor. Expand structures, arrays and pointers to select their members.</source>
+        <translation>勾选要监视的符号。可展开结构体、数组和指针以选择其成员。</translation>
+    </message>
+    <message>
+        <source>Filter symbols by name</source>
+        <translation>按名称筛选符号</translation>
+    </message>
+    <message>
+        <source>Clear Selection</source>
+        <translation>清除全部选择</translation>
+    </message>
+    <message>
+        <source>Symbol</source>
+        <translation>符号</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>选择</translation>
+    </message>
+    <message>
+        <source>Type</source>
+        <translation>类型</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>地址</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>大小</translation>
+    </message>
+    <message>
+        <source>%1 selected / %2 symbols</source>
+        <translation>已选 %1 / 共 %2 个符号</translation>
+    </message>
+    <message>
+        <source>No DWARF type information</source>
+        <translation>没有 DWARF 类型信息</translation>
+    </message>
+</context>
+<context>
+    <name>ArmDebugWorker</name>
+    <message>
+        <location filename="../flash/armdebug.cpp" line="241"/>
+        <source>Invalid symbol address or size</source>
+        <translation>符号地址或大小无效</translation>
+    </message>
+    <message>
+        <location filename="../flash/armdebug.cpp" line="267"/>
+        <source>Cannot read target memory</source>
+        <translation>无法读取目标内存</translation>
+    </message>
+</context>
+<context>
     <name>ArmFlashPanel</name>
     <message>
         <location filename="../flash/armflashpanel.cpp" line="237"/>
@@ -215,83 +591,69 @@
 <context>
     <name>EndpointDialog</name>
     <message>
-        <location filename="../plot/endpointdialog.cpp" line="33"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="33"/>
         <source>Choose curve group</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/endpointdialog.cpp" line="39"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="39"/>
         <source>Group</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/endpointdialog.cpp" line="39"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="39"/>
         <source>Series</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/endpointdialog.cpp" line="39"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="39"/>
         <source>State</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/endpointdialog.cpp" line="39"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="39"/>
         <source>Pipe</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/endpointdialog.cpp" line="52"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="52"/>
         <source>Refresh</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/endpointdialog.cpp" line="55"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="55"/>
         <source>Connect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/endpointdialog.cpp" line="80"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="80"/>
         <source>Cannot read %1 (%2).
 Start %3 and enable Curve in the CSV panel first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/endpointdialog.cpp" line="87"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="87"/>
         <source>%1 is running but exposes no curve group.
 Tick Curve on an Unpack row and enable the curve icon of a numeric column.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/endpointdialog.cpp" line="94"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="94"/>
         <source>Session %1 (%2 group(s)) - updated %3</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/endpointdialog.cpp" line="106"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="106"/>
         <source>in use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/endpointdialog.cpp" line="106"/>
-        <location filename="../plot/endpointdialog.cpp" line="116"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="106"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="116"/>
         <source>free</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/endpointdialog.cpp" line="129"/>
         <location filename="../plot/viewer/endpointdialog.cpp" line="129"/>
         <source>Select a group first.</source>
         <translation type="unfinished"></translation>
@@ -403,7 +765,7 @@ Tick Curve on an Unpack row and enable the curve icon of a numeric column.</sour
         <translation>警告:无法复位目标:%1</translation>
     </message>
     <message>
-        <location filename="../flash/flashworker.cpp" line="261"/>
+        <location filename="../flash/flashworker.cpp" line="262"/>
         <source>Reset after failure did not succeed: %1</source>
         <translation>失败后的复位没有成功:%1</translation>
     </message>
@@ -700,31 +1062,26 @@ Tick Curve on an Unpack row and enable the curve icon of a numeric column.</sour
 <context>
     <name>PlotCanvas</name>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="286"/>
         <location filename="../plot/viewer/plotcanvas.cpp" line="249"/>
         <source>Connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="289"/>
         <location filename="../plot/viewer/plotcanvas.cpp" line="252"/>
         <source>No group selected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="292"/>
         <location filename="../plot/viewer/plotcanvas.cpp" line="255"/>
         <source>Disconnected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="648"/>
         <location filename="../plot/viewer/plotcanvas.cpp" line="634"/>
         <source>Index</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="816"/>
         <location filename="../plot/viewer/plotcanvas.cpp" line="820"/>
         <source>ΔIndex: %1    ΔTime: %2</source>
         <translation type="unfinished"></translation>
@@ -735,19 +1092,16 @@ Tick Curve on an Unpack row and enable the curve icon of a numeric column.</sour
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="910"/>
         <location filename="../plot/viewer/plotcanvas.cpp" line="963"/>
         <source>Series %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="938"/>
         <location filename="../plot/viewer/plotcanvas.cpp" line="991"/>
         <source>Value:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="955"/>
         <location filename="../plot/viewer/plotcanvas.cpp" line="1008"/>
         <source>Index:</source>
         <translation type="unfinished"></translation>
@@ -756,75 +1110,62 @@ Tick Curve on an Unpack row and enable the curve icon of a numeric column.</sour
 <context>
     <name>PlotClient</name>
     <message>
-        <location filename="../plot/plotclient.cpp" line="94"/>
         <location filename="../plot/viewer/plotclient.cpp" line="82"/>
         <source>Waiting for rts-tools: no endpoint for &quot;%1&quot; in %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotclient.cpp" line="168"/>
         <location filename="../plot/viewer/plotclient.cpp" line="152"/>
         <source>Connecting to %1 ...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotclient.cpp" line="185"/>
         <location filename="../plot/viewer/plotclient.cpp" line="165"/>
         <source>Disconnected - retrying in %1 s ...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotclient.cpp" line="230"/>
         <location filename="../plot/viewer/plotclient.cpp" line="210"/>
         <source>Protocol version mismatch: rts-plot %1, rts-tools %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotclient.cpp" line="242"/>
         <location filename="../plot/viewer/plotclient.cpp" line="222"/>
         <source>Connected - %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotclient.cpp" line="446"/>
         <location filename="../plot/viewer/plotclient.cpp" line="427"/>
         <source>No group selected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotclient.cpp" line="449"/>
-        <location filename="../plot/plotclient.cpp" line="471"/>
         <location filename="../plot/viewer/plotclient.cpp" line="430"/>
         <location filename="../plot/viewer/plotclient.cpp" line="452"/>
         <source>Connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotclient.cpp" line="465"/>
         <location filename="../plot/viewer/plotclient.cpp" line="446"/>
         <source>Idle</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotclient.cpp" line="467"/>
         <location filename="../plot/viewer/plotclient.cpp" line="448"/>
         <source>Resolving</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotclient.cpp" line="469"/>
         <location filename="../plot/viewer/plotclient.cpp" line="450"/>
         <source>Connecting</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotclient.cpp" line="473"/>
         <location filename="../plot/viewer/plotclient.cpp" line="454"/>
         <source>Retrying</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotclient.cpp" line="475"/>
         <location filename="../plot/viewer/plotclient.cpp" line="456"/>
         <source>Failed</source>
         <translation type="unfinished"></translation>
@@ -833,19 +1174,16 @@ Tick Curve on an Unpack row and enable the curve icon of a numeric column.</sour
 <context>
     <name>PlotLauncher</name>
     <message>
-        <location filename="../plot/plotlauncher.cpp" line="53"/>
         <location filename="../plot/server/plotlauncher.cpp" line="51"/>
         <source>Cannot find %1. Build the rts-plot target or copy it next to %2.</source>
         <translation>找不到 %1。请构建 rts-plot，或把它复制到 %2 旁边。</translation>
     </message>
     <message>
-        <location filename="../plot/plotlauncher.cpp" line="87"/>
         <location filename="../plot/server/plotlauncher.cpp" line="85"/>
         <source>Cannot start %1: %2</source>
         <translation>无法启动 %1：%2</translation>
     </message>
     <message>
-        <location filename="../plot/plotlauncher.cpp" line="137"/>
         <location filename="../plot/server/plotlauncher.cpp" line="159"/>
         <source>rts-plot for &quot;%1&quot; exited unexpectedly (code %2) and will not be restarted automatically.</source>
         <translation>“%1”的 rts-plot 异常退出（退出码 %2），不会再自动重启。</translation>
@@ -854,15 +1192,12 @@ Tick Curve on an Unpack row and enable the curve icon of a numeric column.</sour
 <context>
     <name>PlotWindow</name>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1002"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="105"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="282"/>
         <source>rts-plot</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1067"/>
-        <location filename="../plot/plotwindow.cpp" line="1528"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="172"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="283"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="640"/>
@@ -870,61 +1205,52 @@ Tick Curve on an Unpack row and enable the curve icon of a numeric column.</sour
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1068"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="173"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="284"/>
         <source>Pause / resume the view</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1078"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="177"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="285"/>
         <source>Fit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1079"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="178"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="286"/>
         <source>Fit all data to the view and follow new samples</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1089"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="180"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="287"/>
         <source>Clear</source>
         <translation type="unfinished">清空</translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1090"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="181"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="288"/>
         <source>Clear buffered samples of every series</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1107"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="193"/>
         <source>X</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1109"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="195"/>
         <source>Y</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1114"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="198"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="289"/>
         <source>Auto:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1121"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="206"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="292"/>
         <source>Max (%1)</source>
@@ -937,7 +1263,6 @@ Tick Curve on an Unpack row and enable the curve icon of a numeric column.</sour
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1128"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="213"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="294"/>
         <source>Pause first, then drag the two vertical lines to measure the index / time difference</source>
@@ -956,142 +1281,119 @@ Tick Curve on an Unpack row and enable the curve icon of a numeric column.</sour
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1133"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="224"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="290"/>
         <source>Cache:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1159"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="251"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="299"/>
         <source>Horizontal lines</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1528"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="283"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="640"/>
         <source>Resume</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1255"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="367"/>
         <source>(no group)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1260"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="372"/>
         <source>Connected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1260"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="372"/>
         <source>Disconnected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1289"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="401"/>
         <source>Line %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1323"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="435"/>
         <source>Show / hide this line</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1327"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="439"/>
         <source>Name</source>
         <translation type="unfinished">名称</translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1328"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="440"/>
         <source>Line name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1336"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="448"/>
         <source>Line value (Y)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1341"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="453"/>
         <source>Click to change this line&apos;s colour</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1346"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="458"/>
         <source>Delete this line</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1381"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="493"/>
         <source>Line colour</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1396"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="508"/>
         <source>Add a horizontal line</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1397"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="509"/>
         <source>At most %1 lines</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1421"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="533"/>
         <source>Show / hide this curve</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1423"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="535"/>
         <source>Series %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1437"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="549"/>
         <source>Click to change this curve&apos;s colour</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1461"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="573"/>
         <source>No series in this group</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1483"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="595"/>
         <source>Index: %1 - %2    Spacing: %3 px    Sampling: 1/%4    Samples: %5</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1490"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="602"/>
         <source>    (+%1 new)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../plot/plotwindow.cpp" line="1505"/>
         <location filename="../plot/viewer/plotwindow.cpp" line="617"/>
         <source>Curve colour</source>
         <translation type="unfinished"></translation>
@@ -1565,43 +1867,43 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../flash/elf32.cpp" line="60"/>
+        <location filename="../flash/elf32.cpp" line="64"/>
         <source>Not an ELF file</source>
         <translation>不是 ELF 文件</translation>
     </message>
     <message>
-        <location filename="../flash/elf32.cpp" line="62"/>
+        <location filename="../flash/elf32.cpp" line="66"/>
         <source>Only 32-bit little-endian ELF is supported</source>
         <translation>只支持 32 位小端 ELF</translation>
     </message>
     <message>
-        <location filename="../flash/elf32.cpp" line="64"/>
+        <location filename="../flash/elf32.cpp" line="68"/>
         <source>ELF file is not for ARM</source>
         <translation>ELF 文件不是 ARM 平台的</translation>
     </message>
     <message>
-        <location filename="../flash/elf32.cpp" line="76"/>
+        <location filename="../flash/elf32.cpp" line="80"/>
         <source>ELF program header table is truncated</source>
         <translation>ELF 程序头表被截断</translation>
     </message>
     <message>
-        <location filename="../flash/elf32.cpp" line="87"/>
+        <location filename="../flash/elf32.cpp" line="91"/>
         <source>ELF segment is outside the file</source>
         <translation>ELF 段超出文件范围</translation>
     </message>
     <message>
-        <location filename="../flash/elf32.cpp" line="94"/>
+        <location filename="../flash/elf32.cpp" line="98"/>
         <source>ELF section header table is truncated</source>
         <translation>ELF 节头表被截断</translation>
     </message>
     <message>
-        <location filename="../flash/elf32.cpp" line="107"/>
+        <location filename="../flash/elf32.cpp" line="111"/>
         <source>ELF section is outside the file</source>
         <translation>ELF 节超出文件范围</translation>
     </message>
     <message>
-        <location filename="../flash/firmwareimage.cpp" line="18"/>
         <location filename="../flash/flmfile.cpp" line="39"/>
+        <location filename="../flash/firmwareimage.cpp" line="18"/>
         <source>Cannot open %1: %2</source>
         <translation>无法打开 %1：%2</translation>
     </message>
@@ -1651,88 +1953,88 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
         <translation>ELF 文件没有可加载的段</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="76"/>
+        <location filename="../flash/flashalgo.cpp" line="88"/>
         <source>RAM is too small: the algorithm needs %1 bytes (code + stack + page buffer) but only %2 bytes are configured</source>
         <translation>RAM 太小:算法需要 %1 字节(代码 + 栈 + 页缓冲),但只配置了 %2 字节</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="83"/>
+        <location filename="../flash/flashalgo.cpp" line="95"/>
         <source>Downloading flash algorithm to RAM at %1 (%2 bytes)</source>
         <translation>正在把 Flash 算法下载到 RAM %1(%2 字节)</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="90"/>
+        <location filename="../flash/flashalgo.cpp" line="102"/>
         <source>The flash algorithm in target RAM does not read back correctly; check the RAM address/size</source>
         <translation>目标 RAM 里的 Flash 算法回读不一致,请检查 RAM 地址/大小</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="119"/>
+        <location filename="../flash/flashalgo.cpp" line="133"/>
         <source>The flash algorithm stopped abnormally at PC=%1</source>
         <translation>Flash 算法异常停止,PC=%1</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="129"/>
+        <location filename="../flash/flashalgo.cpp" line="143"/>
         <source>Flash algorithm Init failed (code %1)</source>
         <translation>Flash 算法 Init 失败(返回 %1)</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="139"/>
+        <location filename="../flash/flashalgo.cpp" line="153"/>
         <source>Flash algorithm UnInit failed (code %1)</source>
         <translation>Flash 算法 UnInit 失败(返回 %1)</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="148"/>
-        <location filename="../flash/flashalgo.cpp" line="233"/>
-        <location filename="../flash/flashalgo.cpp" line="278"/>
         <location filename="../flash/gdbremoteprobe.cpp" line="109"/>
         <location filename="../flash/gdbremoteprobe.cpp" line="400"/>
+        <location filename="../flash/flashalgo.cpp" line="162"/>
+        <location filename="../flash/flashalgo.cpp" line="247"/>
+        <location filename="../flash/flashalgo.cpp" line="292"/>
         <source>Cancelled</source>
         <translation>已取消</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="153"/>
+        <location filename="../flash/flashalgo.cpp" line="167"/>
         <source>Erase failed at %1 (code %2)</source>
         <translation>在 %1 擦除失败(返回 %2)</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="169"/>
+        <location filename="../flash/flashalgo.cpp" line="183"/>
         <source>Firmware range %1 + %2 bytes is outside the flash device (%3 – %4)</source>
         <translation>固件范围 %1 + %2 字节超出了 Flash 器件范围(%3 – %4)</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="220"/>
+        <location filename="../flash/flashalgo.cpp" line="234"/>
         <source>Erasing %1 sector(s)</source>
         <translation>正在擦除 %1 个扇区</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="227"/>
+        <location filename="../flash/flashalgo.cpp" line="241"/>
         <source>Programming %1 page(s) of %2 bytes</source>
         <translation>正在编程 %1 页(每页 %2 字节)</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="240"/>
+        <location filename="../flash/flashalgo.cpp" line="254"/>
         <source>Programming failed at %1 (code %2)</source>
         <translation>在 %1 编程失败(返回 %2)</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="212"/>
-        <location filename="../flash/flashalgo.cpp" line="253"/>
+        <location filename="../flash/flashalgo.cpp" line="226"/>
+        <location filename="../flash/flashalgo.cpp" line="267"/>
         <source>Erasing the whole chip</source>
         <translation>正在整片擦除</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="217"/>
-        <location filename="../flash/flashalgo.cpp" line="257"/>
+        <location filename="../flash/flashalgo.cpp" line="231"/>
+        <location filename="../flash/flashalgo.cpp" line="271"/>
         <source>Chip erase failed (code %1)</source>
         <translation>整片擦除失败(返回 %1)</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="262"/>
+        <location filename="../flash/flashalgo.cpp" line="276"/>
         <source>The algorithm has no EraseChip; erasing %1 sector(s)</source>
         <translation>算法没有 EraseChip,改为逐个擦除 %1 个扇区</translation>
     </message>
     <message>
-        <location filename="../flash/flashalgo.cpp" line="293"/>
+        <location filename="../flash/flashalgo.cpp" line="308"/>
         <source>Verify failed at %1: target has 0x%2, expected 0x%3</source>
         <translation>在 %1 校验失败:目标是 0x%2,期望 0x%3</translation>
     </message>
@@ -1827,42 +2129,42 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
         <translation>读取目标内存 0x%1 时数据不足</translation>
     </message>
     <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="451"/>
+        <location filename="../flash/gdbremoteprobe.cpp" line="452"/>
         <source>Cannot write target memory at 0x%1: %2</source>
         <translation>无法写入目标内存 0x%1:%2</translation>
     </message>
     <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="466"/>
+        <location filename="../flash/gdbremoteprobe.cpp" line="467"/>
         <source>Cannot read register %1</source>
         <translation>无法读取寄存器 %1</translation>
     </message>
     <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="476"/>
+        <location filename="../flash/gdbremoteprobe.cpp" line="477"/>
         <source>Cannot write register %1: %2</source>
         <translation>无法写入寄存器 %1:%2</translation>
     </message>
     <message>
-        <location filename="../flash/probeserver.cpp" line="105"/>
+        <location filename="../flash/probeserver.cpp" line="108"/>
         <source>OpenOCD not found. Install OpenOCD and make sure it is in PATH.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../flash/probeserver.cpp" line="117"/>
+        <location filename="../flash/probeserver.cpp" line="120"/>
         <source>J-Link software not found (%1). Install the SEGGER J-Link package.</source>
         <translation>未找到 J-Link 软件(%1),请安装 SEGGER J-Link 软件包</translation>
     </message>
     <message>
-        <location filename="../flash/probeserver.cpp" line="125"/>
+        <location filename="../flash/probeserver.cpp" line="128"/>
         <source>No free local port for the GDB server</source>
         <translation>没有可用于 GDB Server 的本机端口</translation>
     </message>
     <message>
-        <location filename="../flash/probeserver.cpp" line="144"/>
+        <location filename="../flash/probeserver.cpp" line="147"/>
         <source>Cannot start %1: %2</source>
         <translation>无法启动 %1：%2</translation>
     </message>
     <message>
-        <location filename="../flash/probeserver.cpp" line="134"/>
+        <location filename="../flash/probeserver.cpp" line="137"/>
         <source>Cannot create a temporary file: %1</source>
         <translation>无法创建临时文件:%1</translation>
     </message>
@@ -2021,36 +2323,36 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
 <context>
     <name>SerialPanel</name>
     <message>
-        <location filename="../app/serialpanel.cpp" line="484"/>
+        <location filename="../app/serialpanel.cpp" line="488"/>
         <source>New version %1 available, click to update</source>
         <translation>发现新版本 %1，点击升级</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="485"/>
-        <location filename="../app/serialpanel.cpp" line="506"/>
-        <location filename="../app/serialpanel.cpp" line="518"/>
+        <location filename="../app/serialpanel.cpp" line="489"/>
+        <location filename="../app/serialpanel.cpp" line="510"/>
+        <location filename="../app/serialpanel.cpp" line="522"/>
         <source>Check for updates</source>
         <translation>检查更新</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="507"/>
+        <location filename="../app/serialpanel.cpp" line="511"/>
         <source>Could not check for updates: %1</source>
         <translation>检查更新失败：%1</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="519"/>
+        <location filename="../app/serialpanel.cpp" line="523"/>
         <source>You are using the latest version (%1).</source>
         <translation>当前已是最新版本（%1）。</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="176"/>
-        <location filename="../app/serialpanel.cpp" line="586"/>
-        <location filename="../app/serialpanel.cpp" line="714"/>
+        <location filename="../app/serialpanel.cpp" line="179"/>
+        <location filename="../app/serialpanel.cpp" line="590"/>
+        <location filename="../app/serialpanel.cpp" line="718"/>
         <source>RTT</source>
         <translation>RTT</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="715"/>
+        <location filename="../app/serialpanel.cpp" line="719"/>
         <source>Enter the target device name first, e.g. STM32F407VG.</source>
         <translation>请先填写目标芯片型号，例如 STM32F407VG。</translation>
     </message>
@@ -2063,7 +2365,7 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
         <translation type="vanished">RTT 设置</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="671"/>
+        <location filename="../app/serialpanel.cpp" line="675"/>
         <source>Settings</source>
         <translation>设置</translation>
     </message>
@@ -2116,17 +2418,17 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
         <translation type="vanished">从 J-Link 获取支持的芯片列表</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="549"/>
+        <location filename="../app/serialpanel.cpp" line="553"/>
         <source>About</source>
         <translation>关于</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="432"/>
+        <location filename="../app/serialpanel.cpp" line="436"/>
         <source>About rts-tools</source>
         <translation>关于 rts-tools</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="420"/>
+        <location filename="../app/serialpanel.cpp" line="424"/>
         <source>&lt;h3&gt;rts-tools %1&lt;/h3&gt;&lt;p&gt;Serial / RTT debugging tool with CSV / protocol unpacking and live plots.&lt;/p&gt;&lt;p&gt;Built with Qt %2.&lt;/p&gt;&lt;p&gt;Released under the MIT License. Qt is used under the LGPLv3; see THIRD-PARTY-NOTICES.md.&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;https://github.com/rts-component/rts-tools&quot;&gt;github.com/rts-component/rts-tools&lt;/a&gt;&lt;/p&gt;</source>
         <translation>&lt;h3&gt;rts-tools %1&lt;/h3&gt;&lt;p&gt;串口 / RTT 调试工具，支持 CSV / 协议解包与实时曲线。&lt;/p&gt;&lt;p&gt;基于 Qt %2 构建。&lt;/p&gt;&lt;p&gt;以 MIT 许可证发布；Qt 按 LGPLv3 使用，详见 THIRD-PARTY-NOTICES.md。&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;https://github.com/rts-component/rts-tools&quot;&gt;github.com/rts-component/rts-tools&lt;/a&gt;&lt;/p&gt;</translation>
     </message>
@@ -2142,14 +2444,14 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
     </message>
     <message>
         <location filename="../app/serialpanel.ui" line="362"/>
-        <location filename="../app/serialpanel.cpp" line="557"/>
-        <location filename="../app/serialpanel.cpp" line="763"/>
+        <location filename="../app/serialpanel.cpp" line="561"/>
+        <location filename="../app/serialpanel.cpp" line="767"/>
         <source>Open</source>
         <translation>打开</translation>
     </message>
     <message>
         <location filename="../app/serialpanel.ui" line="501"/>
-        <location filename="../app/serialpanel.ui" line="780"/>
+        <location filename="../app/serialpanel.ui" line="785"/>
         <source>Clear</source>
         <translation>清空</translation>
     </message>
@@ -2195,7 +2497,7 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
     </message>
     <message>
         <location filename="../app/serialpanel.ui" line="602"/>
-        <location filename="../app/serialpanel.cpp" line="569"/>
+        <location filename="../app/serialpanel.cpp" line="573"/>
         <source>Expand</source>
         <translation>展开</translation>
     </message>
@@ -2219,255 +2521,260 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
         <translation type="unfinished">ARM Flash</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="733"/>
+        <location filename="../app/serialpanel.ui" line="691"/>
+        <source>ARM Debug</source>
+        <translation>ARM 调试</translation>
+    </message>
+    <message>
+        <location filename="../app/serialpanel.ui" line="738"/>
         <source>Type data to send</source>
         <translation>输入要发送的数据</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="763"/>
-        <location filename="../app/serialpanel.cpp" line="918"/>
+        <location filename="../app/serialpanel.ui" line="768"/>
+        <location filename="../app/serialpanel.cpp" line="922"/>
         <source>Send</source>
         <translation>发送</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="797"/>
+        <location filename="../app/serialpanel.ui" line="802"/>
         <source>Hex Send </source>
         <translation>十六进制发送 </translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="802"/>
+        <location filename="../app/serialpanel.ui" line="807"/>
         <source>Feed everything you send straight into the receive side (for loopback tests)</source>
         <translation>把发送的数据直接送入接收端（用于回环测试）</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="817"/>
+        <location filename="../app/serialpanel.ui" line="822"/>
         <source>Loopback</source>
         <translation>回环</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="839"/>
+        <location filename="../app/serialpanel.ui" line="844"/>
         <source>Periodic(ms)</source>
         <translation>定时发送(毫秒)</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="856"/>
+        <location filename="../app/serialpanel.ui" line="861"/>
         <source>1000</source>
         <translation>1000</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="898"/>
+        <location filename="../app/serialpanel.ui" line="903"/>
         <source>Add End</source>
         <translation>结束符</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="922"/>
+        <location filename="../app/serialpanel.ui" line="927"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="927"/>
+        <location filename="../app/serialpanel.ui" line="932"/>
         <source>+\r\n</source>
         <translation>+\r\n</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="932"/>
+        <location filename="../app/serialpanel.ui" line="937"/>
         <source>+\r</source>
         <translation>+\r</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="937"/>
+        <location filename="../app/serialpanel.ui" line="942"/>
         <source>+\n</source>
         <translation>+\n</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="1034"/>
+        <location filename="../app/serialpanel.ui" line="1039"/>
         <source>R:</source>
         <translation>接收:</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="1041"/>
-        <location filename="../app/serialpanel.ui" line="1071"/>
+        <location filename="../app/serialpanel.ui" line="1046"/>
+        <location filename="../app/serialpanel.ui" line="1076"/>
         <source>0</source>
         <translation>0</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.ui" line="1064"/>
+        <location filename="../app/serialpanel.ui" line="1069"/>
         <source>T:</source>
         <translation>发送:</translation>
     </message>
     <message>
         <location filename="../app/serialpanel.cpp" line="139"/>
-        <location filename="../app/serialpanel.cpp" line="556"/>
+        <location filename="../app/serialpanel.cpp" line="560"/>
         <source>rts-tools %1</source>
         <translation>rts-tools %1</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="194"/>
-        <location filename="../app/serialpanel.cpp" line="214"/>
-        <location filename="../app/serialpanel.cpp" line="689"/>
-        <location filename="../app/serialpanel.cpp" line="702"/>
+        <location filename="../app/serialpanel.cpp" line="197"/>
+        <location filename="../app/serialpanel.cpp" line="217"/>
+        <location filename="../app/serialpanel.cpp" line="693"/>
+        <location filename="../app/serialpanel.cpp" line="706"/>
         <source>Serial port</source>
         <translation>串口</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="214"/>
-        <location filename="../app/serialpanel.cpp" line="999"/>
+        <location filename="../app/serialpanel.cpp" line="217"/>
+        <location filename="../app/serialpanel.cpp" line="1003"/>
         <source>Open the port first.</source>
         <translation>请先打开串口。</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="569"/>
+        <location filename="../app/serialpanel.cpp" line="573"/>
         <source>Collapse</source>
         <translation>收起</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="585"/>
+        <location filename="../app/serialpanel.cpp" line="589"/>
         <source>No serial port</source>
         <translation>没有可用串口</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="690"/>
+        <location filename="../app/serialpanel.cpp" line="694"/>
         <source>Select a valid port and baud rate first.</source>
         <translation>请先选择有效的串口和波特率。</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="703"/>
+        <location filename="../app/serialpanel.cpp" line="707"/>
         <source>Cannot open %1: %2</source>
         <translation>无法打开 %1：%2</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="557"/>
-        <location filename="../app/serialpanel.cpp" line="722"/>
-        <location filename="../app/serialpanel.cpp" line="738"/>
+        <location filename="../app/serialpanel.cpp" line="561"/>
+        <location filename="../app/serialpanel.cpp" line="726"/>
+        <location filename="../app/serialpanel.cpp" line="742"/>
         <source>Close</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="353"/>
+        <location filename="../app/serialpanel.cpp" line="357"/>
         <source>Settings backup</source>
         <translation>设置备份</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="356"/>
+        <location filename="../app/serialpanel.cpp" line="360"/>
         <source>Export settings...</source>
         <translation>导出设置...</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="357"/>
+        <location filename="../app/serialpanel.cpp" line="361"/>
         <source>Import settings...</source>
         <translation>导入设置...</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="365"/>
-        <location filename="../app/serialpanel.cpp" line="372"/>
-        <location filename="../app/serialpanel.cpp" line="374"/>
+        <location filename="../app/serialpanel.cpp" line="369"/>
+        <location filename="../app/serialpanel.cpp" line="376"/>
+        <location filename="../app/serialpanel.cpp" line="378"/>
         <source>Export settings</source>
         <translation>导出设置</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="367"/>
-        <location filename="../app/serialpanel.cpp" line="380"/>
+        <location filename="../app/serialpanel.cpp" line="371"/>
+        <location filename="../app/serialpanel.cpp" line="384"/>
         <source>rts-tools settings (*.json)</source>
         <translation>rts-tools 设置 (*.json)</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="372"/>
+        <location filename="../app/serialpanel.cpp" line="376"/>
         <source>Export failed: %1</source>
         <translation>导出失败:%1</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="374"/>
+        <location filename="../app/serialpanel.cpp" line="378"/>
         <source>Settings exported to %1</source>
         <translation>设置已导出到 %1</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="379"/>
         <location filename="../app/serialpanel.cpp" line="383"/>
-        <location filename="../app/serialpanel.cpp" line="390"/>
-        <location filename="../app/serialpanel.cpp" line="395"/>
+        <location filename="../app/serialpanel.cpp" line="387"/>
+        <location filename="../app/serialpanel.cpp" line="394"/>
+        <location filename="../app/serialpanel.cpp" line="399"/>
         <source>Import settings</source>
         <translation>导入设置</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="384"/>
+        <location filename="../app/serialpanel.cpp" line="388"/>
         <source>Importing overwrites the current settings. Continue?</source>
         <translation>导入将覆盖当前设置,是否继续?</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="390"/>
+        <location filename="../app/serialpanel.cpp" line="394"/>
         <source>Import failed: %1</source>
         <translation>导入失败:%1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../app/serialpanel.cpp" line="396"/>
+        <location filename="../app/serialpanel.cpp" line="400"/>
         <source>Imported %n file(s). Restart rts-tools to apply them.</source>
         <translation>
             <numerusform>已导入 %n 个文件,请重启 rts-tools 使其生效。</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="843"/>
+        <location filename="../app/serialpanel.cpp" line="847"/>
         <source>[%1 bytes dropped]</source>
         <translation>[已丢弃 %1 字节]</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="894"/>
+        <location filename="../app/serialpanel.cpp" line="898"/>
         <source>Log file</source>
         <translation>日志文件</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="948"/>
+        <location filename="../app/serialpanel.cpp" line="952"/>
         <source>Enter the data to send first.</source>
         <translation>请先输入要发送的数据。</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="963"/>
+        <location filename="../app/serialpanel.cpp" line="967"/>
         <source>&apos;%1&apos; at position %2 is not a hex digit.
 Hex mode accepts 0-9 and A-F only, e.g. 01 0A FF.</source>
         <translation>第 %2 个字符“%1”不是十六进制数字。
 十六进制模式只接受 0-9 和 A-F，例如 01 0A FF。</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="975"/>
+        <location filename="../app/serialpanel.cpp" line="979"/>
         <source>Enter the hex bytes to send, e.g. 01 0A FF.</source>
         <translation>请输入要发送的十六进制字节，例如 01 0A FF。</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="980"/>
+        <location filename="../app/serialpanel.cpp" line="984"/>
         <source>Hex input needs an even number of digits, got %1.</source>
         <translation>十六进制输入的数字个数必须是偶数，当前为 %1 个。</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="999"/>
-        <location filename="../app/serialpanel.cpp" line="1009"/>
+        <location filename="../app/serialpanel.cpp" line="1003"/>
+        <location filename="../app/serialpanel.cpp" line="1013"/>
         <source>Periodic send</source>
         <translation>定时发送</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="1037"/>
-        <location filename="../app/serialpanel.cpp" line="1046"/>
-        <location filename="../app/serialpanel.cpp" line="1053"/>
+        <location filename="../app/serialpanel.cpp" line="1041"/>
+        <location filename="../app/serialpanel.cpp" line="1050"/>
+        <location filename="../app/serialpanel.cpp" line="1057"/>
         <source>Save log</source>
         <translation>保存日志</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="1038"/>
+        <location filename="../app/serialpanel.cpp" line="1042"/>
         <source>Text files (*.txt);;All files (*)</source>
         <translation>文本文件 (*.txt);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="1054"/>
+        <location filename="../app/serialpanel.cpp" line="1058"/>
         <source>Cannot write %1: %2</source>
         <translation>无法写入 %1：%2</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="317"/>
-        <location filename="../app/serialpanel.cpp" line="545"/>
+        <location filename="../app/serialpanel.cpp" line="321"/>
+        <location filename="../app/serialpanel.cpp" line="549"/>
         <source>Follow system</source>
         <translation>跟随系统</translation>
     </message>
     <message>
-        <location filename="../app/serialpanel.cpp" line="548"/>
+        <location filename="../app/serialpanel.cpp" line="552"/>
         <source>Interface language</source>
         <translation>界面语言</translation>
     </message>
@@ -2565,12 +2872,12 @@ Hex mode accepts 0-9 and A-F only, e.g. 01 0A FF.</source>
 <context>
     <name>UnpackPanel</name>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="639"/>
+        <location filename="../unpack/unpackpanel.cpp" line="640"/>
         <source>No data rows yet. Use + to add one.</source>
         <translation>还没有数据行，点击 + 添加。</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="640"/>
+        <location filename="../unpack/unpackpanel.cpp" line="641"/>
         <source>Start parsing</source>
         <translation>开始解析</translation>
     </message>
@@ -2580,53 +2887,53 @@ Hex mode accepts 0-9 and A-F only, e.g. 01 0A FF.</source>
         <translation>复制</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="95"/>
-        <location filename="../unpack/unpackpanel.cpp" line="637"/>
+        <location filename="../unpack/unpackpanel.cpp" line="96"/>
+        <location filename="../unpack/unpackpanel.cpp" line="638"/>
         <source>Curve</source>
         <translation>曲线</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="236"/>
+        <location filename="../unpack/unpackpanel.cpp" line="237"/>
         <source>No column selected for this row yet - click the curve icon of a numeric column or bit group to pick the data.</source>
         <translation>这一行还没有选中要画的数据：请点击数字列或位分组的曲线图标选择。</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="635"/>
+        <location filename="../unpack/unpackpanel.cpp" line="636"/>
         <source>No.</source>
         <translation>序号</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="636"/>
+        <location filename="../unpack/unpackpanel.cpp" line="637"/>
         <source>Data panel</source>
         <translation>数据面板</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="166"/>
-        <location filename="../unpack/unpackpanel.cpp" line="641"/>
+        <location filename="../unpack/unpackpanel.cpp" line="167"/>
+        <location filename="../unpack/unpackpanel.cpp" line="642"/>
         <source>Duplicate the selected row</source>
         <translation>复制选中的行</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="167"/>
-        <location filename="../unpack/unpackpanel.cpp" line="642"/>
+        <location filename="../unpack/unpackpanel.cpp" line="168"/>
+        <location filename="../unpack/unpackpanel.cpp" line="643"/>
         <source>Add a new row</source>
         <translation>添加一行</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="168"/>
-        <location filename="../unpack/unpackpanel.cpp" line="643"/>
+        <location filename="../unpack/unpackpanel.cpp" line="169"/>
+        <location filename="../unpack/unpackpanel.cpp" line="644"/>
         <source>Delete the selected row</source>
         <translation>删除选中的行</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="169"/>
-        <location filename="../unpack/unpackpanel.cpp" line="644"/>
+        <location filename="../unpack/unpackpanel.cpp" line="170"/>
+        <location filename="../unpack/unpackpanel.cpp" line="645"/>
         <source>Move the selected row up</source>
         <translation>选中行上移</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="170"/>
-        <location filename="../unpack/unpackpanel.cpp" line="645"/>
+        <location filename="../unpack/unpackpanel.cpp" line="171"/>
+        <location filename="../unpack/unpackpanel.cpp" line="646"/>
         <source>Move the selected row down</source>
         <translation>选中行下移</translation>
     </message>
@@ -2635,79 +2942,79 @@ Hex mode accepts 0-9 and A-F only, e.g. 01 0A FF.</source>
         <translation type="vanished">这一行还没有选择要画的列 - 请点击数值列的曲线图标。</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="259"/>
-        <location filename="../unpack/unpackpanel.cpp" line="275"/>
+        <location filename="../unpack/unpackpanel.cpp" line="260"/>
+        <location filename="../unpack/unpackpanel.cpp" line="276"/>
         <source>Tick Curve of this row first - the row decides whether its columns are drawn.</source>
         <translation>请先勾选这一行的“曲线” - 是否绘制由行决定。</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="563"/>
+        <location filename="../unpack/unpackpanel.cpp" line="564"/>
         <source>%1 copy</source>
         <translation>%1 副本</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="604"/>
+        <location filename="../unpack/unpackpanel.cpp" line="605"/>
         <source>Close the curve window of this row before editing it.</source>
         <translation>编辑前请先关闭这一行的曲线窗口。</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="623"/>
+        <location filename="../unpack/unpackpanel.cpp" line="624"/>
         <source>Edit...</source>
         <translation>编辑...</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="624"/>
+        <location filename="../unpack/unpackpanel.cpp" line="625"/>
         <source>Duplicate</source>
         <translation>复制一行</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="626"/>
+        <location filename="../unpack/unpackpanel.cpp" line="627"/>
         <source>Move up</source>
         <translation>上移</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="627"/>
+        <location filename="../unpack/unpackpanel.cpp" line="628"/>
         <source>Move down</source>
         <translation>下移</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="629"/>
+        <location filename="../unpack/unpackpanel.cpp" line="630"/>
         <source>Delete</source>
         <translation>删除</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="655"/>
+        <location filename="../unpack/unpackpanel.cpp" line="656"/>
         <source>Parsing is off</source>
         <translation>解析未开启</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="659"/>
+        <location filename="../unpack/unpackpanel.cpp" line="660"/>
         <source>%1 line(s) parsed, %2 skipped</source>
         <translation>已解析 %1 行，跳过 %2 行</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="704"/>
+        <location filename="../unpack/unpackpanel.cpp" line="705"/>
         <source>Row %1</source>
         <translation>第 %1 行</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="708"/>
+        <location filename="../unpack/unpackpanel.cpp" line="709"/>
         <source>Column %1</source>
         <translation>第 %1 列</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="729"/>
+        <location filename="../unpack/unpackpanel.cpp" line="730"/>
         <source>%1 bit group %2</source>
         <translation>%1 位分组 %2</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="826"/>
+        <location filename="../unpack/unpackpanel.cpp" line="836"/>
         <source>Unnamed%1</source>
         <translation>未命名%1</translation>
     </message>
     <message>
-        <location filename="../unpack/unpackpanel.cpp" line="830"/>
-        <location filename="../unpack/unpackpanel.cpp" line="838"/>
+        <location filename="../unpack/unpackpanel.cpp" line="840"/>
+        <location filename="../unpack/unpackpanel.cpp" line="848"/>
         <source>Unnamed</source>
         <translation>未命名</translation>
     </message>
@@ -2914,5 +3221,10 @@ Hex mode accepts 0-9 and A-F only, e.g. 01 0A FF.</source>
 </context>
 <context>
     <name>main</name>
+    <message>
+        <location filename="../plot/viewer/main_plot.cpp" line="88"/>
+        <source>No group #%1 in %2</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 </TS>

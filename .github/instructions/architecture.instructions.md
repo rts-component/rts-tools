@@ -8,13 +8,13 @@ applyTo: "**"
 
 仓库包含两个可执行文件和两个静态库：
 
-- `rts-tools`：主程序，负责串口 / RTT 收发、日志与高亮、解包与组包、ARM Flash 烧录，
-  并把勾选曲线的采样点通过本地管道送出。
+- `rts-tools`：主程序，负责串口 / RTT 收发、日志与高亮、解包与组包、ARM Flash 烧录、
+  ARM Debug 在线变量监视，并把勾选曲线的采样点通过本地管道送出。
 - `rts-plot`：独立曲线查看器进程。解包面板的每一行（组）对应一个 `rts-plot` 进程，
   进程隔离使单个图表崩溃不影响串口接收、日志和解包。
 - `rts-common`（静态库）：两个可执行文件共用的管道协议、端点清单、JSON 存储、路径、
   翻译、J-Link 设备列表与路径查找。
-- `rts-flash`（静态库）：ARM Flash 烧录的非界面逻辑，便于单元测试直接链接。
+- `rts-flash`（静态库）：ARM Flash 烧录与 ARM Debug 在线监视的非界面逻辑，便于单元测试直接链接。
 
 ## 目录与模块
 
@@ -24,8 +24,8 @@ applyTo: "**"
 | `unpack/` | 解包：`csvparser` 文本 CSV 行；`protocolparser` 二进制帧定义、切帧、校验、位分组与组包；`unpackconfig` 配置模型与 JSON；`UnpackPanel` 面板与曲线同步；`UnpackRowList` 行列表控件；`protocol*`/`*dialog` 编辑对话框 |
 | `pack/` | 组包发送：`PackConfig`/`PackFormat`/`PackRow` 配置模型与 JSON；`PackPanel` 发送列表、格式管理、连续发送与结束符 |
 | `highlight/` | 接收日志高亮规则模型与编辑对话框 |
-| `flash/` | ARM Flash：`armflashpanel` 界面；`firmwareimage`、`elf32`、`flmfile` 固件/算法解析；`probe`、`gdbremoteprobe`、`probeserver` GDB 远程协议与探针；`flashalgo` 算法执行；`flashworker` 后台线程 |
-| `common/` | 共享基础设施：`plotprotocol` 帧编解码与拆帧；`plotendpoints` 端点清单 JSON；`plotpaths` 可执行文件与数据目录；`jsonstore` 统一 JSON 读写与设置导入导出；`translation` 界面语言；`jlinkdevicelist` / `jlinkpaths` J-Link 支持 |
+| `flash/` | ARM Flash：`armflashpanel` 界面；`armdebugpanel` 在线变量监视界面；`armdebugselectdialog` 符号选择弹窗；`armdebug` 符号取值/格式化与监视线程；`dwarf` DWARF 变量类型解析；`firmwareimage`、`elf32`、`flmfile` 固件/算法/符号解析；`probe`、`gdbremoteprobe`、`probeserver` GDB 远程协议与探针；`flashalgo` 算法执行；`flashworker` 后台线程 |
+| `common/` | 共享基础设施：`plotprotocol` 帧编解码与拆帧；`plotendpoints` 端点清单 JSON；`plotpaths` 可执行文件与数据目录；`jsonstore` 统一 JSON 读写与设置导入导出；`translation` 界面语言；`dialog` 独立顶层对话框基类（拖动/缩放不影响主界面）；`jlinkdevicelist` / `jlinkpaths` J-Link 支持 |
 | `plot/server/` | 主程序侧：`PlotServer` 管理每条管道的服务端、系列、热数据与重连补发；`PlotLauncher` 拉起和回收 `rts-plot` 进程 |
 | `plot/viewer/` | 曲线查看器：`PlotClient` 连接与协议处理；`SampleTable` 采样存储；`PlotCanvas` 绘图；`PlotWindow` 窗口与侧栏；`EndpointDialog` 手动选择端点 |
 | `resources/` | 图标、Windows 资源模板、`rts-tools_zh_CN.ts` / `rts-plot_zh_CN.ts` |
@@ -50,6 +50,8 @@ applyTo: "**"
 ### 曲线查看
 
 - 分组 key 对应一条本地管道（`QLocalServer` / `QLocalSocket`）和一个图表窗口。
+- 解包面板与 ARM Debug 面板共用一个 `PlotServer` / `PlotLauncher`，各自用
+  `syncSeriesFor(owner, ...)` 维护分组，端点清单统一由该 `PlotServer` 写出。
 - 协议定义在 `common/plotprotocol.h`：帧格式 `[u32 payloadLen][u8 type][payload]`，
   payload 使用 `QDataStream` 大端序列化；当前 `kVersion = 2`。
 - 消息覆盖握手（`Hello`/`HelloAck`）、元数据（`LinkMeta`/`SeriesInfo`/`SeriesRemoved`）、
@@ -73,6 +75,29 @@ applyTo: "**"
 - `ArmFlashPanel` 只负责输入校验与状态显示，任务在 `FlashWorker` 独立线程执行：
   解析固件（`firmwareimage`/`elf32`）与 FLM 算法（`flmfile`），通过 `GdbRemoteProbe`
   与探针/OpenOCD 交互，由 `FlashAlgo` 在目标 RAM 中加载并运行烧录算法。
+
+### ARM Debug
+
+- `ArmDebugPanel` 加载 `.elf`/`.axf` 的符号表（`elf32` 解析 `st_info`/大小，过滤出可读取的
+  数据符号），并通过 `dwarf` 解析 `.debug_info`/`.debug_abbrev`/`.debug_str` 得到变量类型
+  （typedef、volatile/const、数组维度、结构体成员、有符号/无符号/浮点/char 等）：
+  默认格式和数值画曲线判断按类型自动选择（字符数组默认字符串、数值标量默认十进制、
+  结构体/数组/指针默认十六进制）。完整符号表放在 `ArmDebugSelectDialog` 弹窗中，用 QTreeWidget
+  树形显示（+ / - 表示折叠与展开）并支持按名称筛选；结构体/数组分组行带三态选择框（勾选会选中其全部
+  子符号，部分选中显示半选），指针行自身可选择并可展开解引用；子行按偏移/元素大小计算地址与类型并
+  支持多层嵌套；指针值无效时会回退到 ELF 初始指针内容。主界面只显示已勾选的符号（完整路径）及实时值，可分别修改格式、
+  勾选刷新、预选曲线并设置刷新周期；选择弹窗只负责预选要显示的行，只有主表勾选“刷新”的符号才会
+  从目标周期读取并更新值。主表支持右键菜单删除已选符号（可多选）。Plot 列也是预选，点击“绘图”按钮后才真正创建曲线并开始送采样数据；
+  绘图期间锁定曲线选择（以及已绘制条目的刷新和格式），关闭曲线窗口后解锁。选中状态、刷新状态与
+  曲线预选按稳定路径 key 持久化。
+  DWARF 变量定义只带 `DW_AT_specification` 时会从声明 DIE 继承名称和类型，保证按地址也能匹配到类型。
+- 连接时 `ArmDebugWorker` 在独立线程启动 `ProbeServer`（J-Link 带 `-nohalt`，DAPLink 走
+  OpenOCD），`GdbRemoteProbe` attach 后让目标继续运行，按周期读取选中符号地址的内存并回传；
+  断开时只 detach，不打断目标程序。连接后还会读取 ELF 原地加载段开头与目标 flash 比较，
+  不一致时在状态栏提示 ELF 与目标固件不匹配，避免把另一份固件的内存误显示为当前符号值。
+- 数值格式（十进制/二进制/十六进制）且类型为标量/枚举、不超过 8 字节的符号可勾选曲线，
+  采样点写入共享的 `PlotServer` 的 `armdebug` 分组，由 `rts-plot` 绘制。配置保存在
+  `<数据目录>/settings/arm_debug.json`。没有 DWARF 调试信息时退回按符号大小判断。
 
 ## 未参与构建的目录
 

@@ -23,7 +23,7 @@ quint16 pickFreePort()
 // -noir：不要在连接时碰目标 RAM；-singlerun：客户端断开后自己退出；-nogui/-silent：纯命令行
 QStringList jlinkArgs(const ProbeServer::Config &config, quint16 port)
 {
-    return {
+    QStringList args = {
         QStringLiteral("-device"), config.device,
         QStringLiteral("-if"), QStringLiteral("SWD"),
         QStringLiteral("-speed"), QString::number(config.speedKHz),
@@ -34,6 +34,9 @@ QStringList jlinkArgs(const ProbeServer::Config &config, quint16 port)
         QStringLiteral("-nogui"),
         QStringLiteral("-silent"),
     };
+    if (config.noHalt)
+        args << QStringLiteral("-nohalt");
+    return args;
 }
 
 QStringList gdbServerCommands(const ProbeServer::Config &config, quint16 port)

@@ -32,7 +32,7 @@ QString formatHex(quint32 value)
 } // namespace
 
 RttSettingsDialog::RttSettingsDialog(const RttSettings &settings, QWidget *parent)
-    : QDialog(parent)
+    : IndependentDialog(parent)
     , m_probeCombo(new QComboBox(this))
     , m_speedCombo(new QComboBox(this))
     , m_deviceEdit(new QLineEdit(settings.device, this))

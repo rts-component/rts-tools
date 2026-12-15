@@ -89,6 +89,7 @@ UnpackPanel::UnpackPanel(QWidget *parent)
 {
     m_plotServer = new PlotServer(this);
     m_plotLauncher = new PlotLauncher(m_plotServer, this);
+    connect(m_plotServer, &PlotServer::groupsChanged, m_plotLauncher, &PlotLauncher::syncSeries);
     connect(m_plotLauncher, &PlotLauncher::launchFailed, this, [this](const QString &message) {
         // 构造期间不弹窗，等事件循环起来再提示
         QTimer::singleShot(0, this, [this, message] {
@@ -741,8 +742,17 @@ void UnpackPanel::syncCurveSeries()
         groups.append(definition);
     }
 
-    m_plotServer->syncSeries(groups);
-    m_plotLauncher->syncSeries(groups);
+    m_plotServer->syncSeriesFor(QStringLiteral("unpack"), groups);
+}
+
+PlotServer *UnpackPanel::plotServer() const
+{
+    return m_plotServer;
+}
+
+PlotLauncher *UnpackPanel::plotLauncher() const
+{
+    return m_plotLauncher;
 }
 
 int UnpackPanel::curveSeriesCount() const

@@ -23,6 +23,9 @@ struct Symbol
     QString name;
     quint32 value = 0;
     int sectionIndex = 1; // 1 起算（0 是空节）
+    quint8 type = 2;      // STT_FUNC，和 FLM 函数符号一致
+    quint8 binding = 1;   // STB_GLOBAL
+    quint32 size = 0;
 };
 
 struct Segment
@@ -110,8 +113,8 @@ inline QByteArray build(const QVector<Section> &sections, const QVector<Symbol> 
         put32(symtab, quint32(strtab.size()));
         strtab.append(sym.name.toLatin1()).append('\0');
         put32(symtab, sym.value);
-        put32(symtab, 0);
-        symtab.append(char(0x12)).append(char(0));
+        put32(symtab, sym.size);
+        symtab.append(char(((sym.binding & 0x0F) << 4) | (sym.type & 0x0F))).append(char(0));
         put16(symtab, quint16(sym.sectionIndex));
     }
 

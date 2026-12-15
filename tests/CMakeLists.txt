@@ -81,5 +81,6 @@ endfunction()
 
 rts_add_test(test_jlinkdevicelist test_jlinkdevicelist.cpp)
 rts_add_flash_test(test_flmfile test_flmfile.cpp)
+rts_add_flash_test(test_armdebug test_armdebug.cpp)
 rts_add_flash_test(test_flashalgo test_flashalgo.cpp)
 rts_add_flash_test(test_gdbremoteprobe test_gdbremoteprobe.cpp)

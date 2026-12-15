@@ -46,7 +46,7 @@ ctest --test-dir build -R test_protocolparser --output-on-failure
 | 测试 | 覆盖内容 |
 | --- | --- |
 | `test_plotprotocol` | 管道帧编解码、增量拆帧、异常输入 |
-| `test_plotroundtrip` | `PlotServer` 与 `PlotClient` 经真实本地管道的同进程集成 |
+| `test_plotroundtrip` | `PlotServer` 与 `PlotClient` 经真实本地管道的同进程集成，多面板共用分组合并 |
 | `test_plotcanvas` | 绘图画布（暂停冻结回归，需 QApplication） |
 | `test_csvparser` | CSV 行切分 |
 | `test_protocolparser` | 二进制协议切帧、校验、位分组与组包 |
@@ -55,6 +55,7 @@ ctest --test-dir build -R test_protocolparser --output-on-failure
 | `test_updatechecker` | 版本比较与 Release 解析（不发网络请求） |
 | `test_jlinkdevicelist` | J-Link 设备列表解析 |
 | `test_flmfile` | FLM 解析 |
+| `test_armdebug` | ELF 数据符号提取、DWARF 类型/数组/结构体解析、变量值格式与数值转换 |
 | `test_flashalgo` | 烧录算法执行（假探针） |
 | `test_gdbremoteprobe` | GDB 远程协议（本机假服务端） |
 

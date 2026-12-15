@@ -2,6 +2,7 @@
 #define RTTSETTINGSDIALOG_H
 
 #include "app/rttsession.h"
+#include "common/dialog.h"
 
 #include <QDialog>
 
@@ -11,7 +12,7 @@ class JLinkDeviceList;
 class QPushButton;
 
 // RTT 设置：目标芯片型号，以及 RTT 控制块的查找方式
-class RttSettingsDialog : public QDialog
+class RttSettingsDialog : public IndependentDialog
 {
     Q_OBJECT
 

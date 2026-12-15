@@ -25,7 +25,7 @@ enum Column {
 } // namespace
 
 UnpackGroupDialog::UnpackGroupDialog(const UnpackGroup &group, QWidget *parent)
-    : QDialog(parent)
+    : IndependentDialog(parent)
     , m_group(group)
     , m_nameEdit(new QLineEdit(group.name, this))
     , m_separatorCombo(new QComboBox(this))

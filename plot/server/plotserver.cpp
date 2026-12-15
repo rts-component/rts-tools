@@ -103,6 +103,48 @@ PlotServer::Link *PlotServer::findLinkBySeries(const QString &seriesKey, int *se
 
 void PlotServer::syncSeries(const QVector<GroupDefinition> &groups)
 {
+    m_ownerGroups.clear();
+    OwnerGroups entry;
+    entry.groups = groups;
+    m_ownerGroups.append(entry);
+    applyGroups(groups);
+    emit groupsChanged(groups);
+}
+
+void PlotServer::syncSeriesFor(const QString &owner, const QVector<GroupDefinition> &groups)
+{
+    bool found = false;
+    for (OwnerGroups &entry : m_ownerGroups) {
+        if (entry.owner == owner) {
+            entry.groups = groups;
+            found = true;
+            break;
+        }
+    }
+    if (!found) {
+        OwnerGroups entry;
+        entry.owner = owner;
+        entry.groups = groups;
+        m_ownerGroups.append(entry);
+    }
+
+    QVector<GroupDefinition> combined;
+    for (const OwnerGroups &entry : std::as_const(m_ownerGroups))
+        combined += entry.groups;
+    applyGroups(combined);
+    emit groupsChanged(combined);
+}
+
+QVector<PlotServer::GroupDefinition> PlotServer::groups() const
+{
+    QVector<GroupDefinition> combined;
+    for (const OwnerGroups &entry : std::as_const(m_ownerGroups))
+        combined += entry.groups;
+    return combined;
+}
+
+void PlotServer::applyGroups(const QVector<GroupDefinition> &groups)
+{
     QSet<QString> wanted;
     for (const GroupDefinition &group : groups)
         wanted.insert(group.key);

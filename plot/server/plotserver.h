@@ -45,6 +45,10 @@ public:
 
     // 重建分组集合：保留同 key 的分组（及其序号/热数据），其余新建/移除
     void syncSeries(const QVector<GroupDefinition> &groups);
+    // 多个面板共用一个 PlotServer 时，各面板按 owner 同步自己的分组，合并后统一生效；
+    // 端点清单只由这一个 PlotServer 写出，避免互相覆盖。
+    void syncSeriesFor(const QString &owner, const QVector<GroupDefinition> &groups);
+    QVector<GroupDefinition> groups() const;
 
     // index 与时间戳在这里分配；未配置曲线的系列直接忽略
     void append(const QString &seriesKey, double value, qint64 timestampMs);
@@ -57,6 +61,7 @@ public:
     void writeEndpointsFile();
 
 signals:
+    void groupsChanged(const QVector<GroupDefinition> &groups);
     void attachmentChanged(const QString &groupKey, bool attached);
     // 用户在曲线窗口里改了某条曲线的颜色（key 是系列稳定标识）
     void seriesColorChanged(const QString &seriesKey, const QColor &color);
@@ -85,8 +90,15 @@ private:
         qint64 lastReceivedMs = 0;
     };
 
+    struct OwnerGroups
+    {
+        QString owner;
+        QVector<GroupDefinition> groups;
+    };
+
     Link *findLink(const QString &groupKey) const;
     Link *findLinkBySeries(const QString &seriesKey, int *seriesIndex) const;
+    void applyGroups(const QVector<GroupDefinition> &groups);
     void createLink(const GroupDefinition &group);
     void removeLink(Link *link); // 同时清理 m_links / m_byGroup / m_bySeries 三份索引
     void destroyLink(Link *link);
@@ -108,6 +120,7 @@ private:
     QPoint suggestPosition(int order) const;
 
     QVector<Link *> m_links;
+    QVector<OwnerGroups> m_ownerGroups;
     QHash<QString, Link *> m_byGroup;
     QHash<QString, Link *> m_bySeries;
     QTimer *m_flushTimer = nullptr;

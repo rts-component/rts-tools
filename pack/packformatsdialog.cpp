@@ -11,7 +11,7 @@
 #include <QVBoxLayout>
 
 PackFormatsDialog::PackFormatsDialog(const QVector<PackFormat> &formats, QWidget *parent)
-    : QDialog(parent)
+    : IndependentDialog(parent)
     , m_formats(formats)
     , m_list(new QListWidget(this))
 {

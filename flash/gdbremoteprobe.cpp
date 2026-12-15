@@ -137,7 +137,7 @@ bool GdbRemoteProbe::open(quint16 port, int timeoutMs, const std::function<bool(
 void GdbRemoteProbe::close()
 {
     if (m_socket.state() == QAbstractSocket::ConnectedState) {
-        if (m_running)
+        if (m_running && !m_leaveRunningOnClose)
             interrupt();
         QByteArray reply;
         transact("D", &reply, 1000);

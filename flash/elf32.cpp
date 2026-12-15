@@ -19,6 +19,10 @@ public:
     {
         return offset + length <= quint64(m_data.size());
     }
+    quint8 u8(quint64 offset) const
+    {
+        return quint8(m_data.at(qsizetype(offset)));
+    }
     quint16 u16(quint64 offset) const
     {
         return qFromLittleEndian<quint16>(m_data.constData() + offset);
@@ -131,6 +135,9 @@ bool Elf32::parse(const QByteArray &bytes, Elf32 *out, QString *error)
                                         quint64(strtab.offset) + strtab.size);
                 symbol.value = r.u32(sym + 4);
                 symbol.size = r.u32(sym + 8);
+                const quint8 info = r.u8(sym + 12);
+                symbol.type = info & 0x0F;
+                symbol.binding = info >> 4;
                 symbol.sectionIndex = r.u16(sym + 14);
                 if (!symbol.name.isEmpty())
                     elf.symbols.append(symbol);

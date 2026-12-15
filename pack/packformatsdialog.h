@@ -1,6 +1,7 @@
 #ifndef PACKFORMATSDIALOG_H
 #define PACKFORMATSDIALOG_H
 
+#include "common/dialog.h"
 #include "pack/packconfig.h"
 
 #include <QDialog>
@@ -8,7 +9,7 @@
 class QListWidget;
 
 // 管理组包格式：新增 / 重命名 / 编辑帧定义 / 删除
-class PackFormatsDialog : public QDialog
+class PackFormatsDialog : public IndependentDialog
 {
     Q_OBJECT
 

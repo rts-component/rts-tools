@@ -395,6 +395,22 @@ private slots:
         QVERIFY(!probe.open(1, 300, [] { return false; }));
         QVERIFY(QString::fromStdString(probe.lastError()).contains(QStringLiteral("exited")));
     }
+
+    void closeCanLeaveTargetRunning()
+    {
+        FakeGdbServer server;
+        server.stopImmediately = false;
+        server.start();
+        GdbRemoteProbe probe;
+        probe.setLeaveRunningOnClose(true);
+        QVERIFY(probe.open(server.port(), 3000));
+        QVERIFY(probe.resume());
+        probe.close();
+        server.stopServer();
+        server.wait();
+        QVERIFY(!server.requests().contains(QStringLiteral("<ctrl-c>")));
+        QVERIFY(server.requests().contains(QStringLiteral("D")));
+    }
 };
 
 QTEST_MAIN(TestGdbRemoteProbe)

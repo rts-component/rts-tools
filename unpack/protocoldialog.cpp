@@ -77,7 +77,7 @@ bool hasConversion(ProtoFieldType type)
 } // namespace
 
 ProtocolDialog::ProtocolDialog(const QVector<ProtoField> &layout, QWidget *parent)
-    : QDialog(parent)
+    : IndependentDialog(parent)
     , m_layout(layout)
 {
     setWindowTitle(tr("Frame format"));

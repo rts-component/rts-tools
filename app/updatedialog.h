@@ -2,6 +2,7 @@
 #define UPDATEDIALOG_H
 
 #include "app/updatechecker.h"
+#include "common/dialog.h"
 
 #include <QDialog>
 #include <QFile>
@@ -17,7 +18,7 @@ class QTextBrowser;
 // 展示新版本说明，并负责下载与安装。
 // Linux：下载 .deb，用 pkexec dpkg -i 安装后重启；Windows：下载 .zip，
 // 解压后由脚本在程序退出后覆盖当前目录并重新启动。
-class UpdateDialog : public QDialog
+class UpdateDialog : public IndependentDialog
 {
     Q_OBJECT
 

@@ -37,6 +37,12 @@ struct ElfSymbol
     quint32 value = 0;
     quint32 size = 0;
     quint16 sectionIndex = 0;
+    quint8 type = 0;    // st_info 低 4 位：STT_OBJECT / STT_FUNC 等
+    quint8 binding = 0; // st_info 高 4 位：LOCAL / GLOBAL / WEAK
+
+    static constexpr quint8 kTypeNoType = 0;
+    static constexpr quint8 kTypeObject = 1;
+    static constexpr quint8 kTypeFunc = 2;
 };
 
 struct Elf32

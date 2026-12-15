@@ -25,6 +25,7 @@ endfunction()
 
 # 两个可执行文件共用的代码：本地管道协议、端点清单、数据目录
 add_library(rts-common STATIC
+    common/dialog.h
     common/jsonstore.cpp
     common/jsonstore.h
     common/plotpaths.h
@@ -47,6 +48,10 @@ rts_enable_warnings(rts-common)
 add_library(rts-flash STATIC
     flash/elf32.cpp
     flash/elf32.h
+    flash/dwarf.cpp
+    flash/dwarf.h
+    flash/armdebug.cpp
+    flash/armdebug.h
     flash/flmfile.cpp
     flash/flmfile.h
     flash/firmwareimage.cpp
@@ -110,6 +115,10 @@ qt_add_executable(rts-tools
     pack/packformatsdialog.h
     flash/armflashpanel.cpp
     flash/armflashpanel.h
+    flash/armdebugpanel.cpp
+    flash/armdebugpanel.h
+    flash/armdebugselectdialog.cpp
+    flash/armdebugselectdialog.h
     plot/server/plotserver.cpp
     plot/server/plotserver.h
     plot/server/plotlauncher.cpp

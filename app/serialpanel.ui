@@ -686,6 +686,11 @@ QGroupBox#statusBar QLabel {
             <string>ARM Flash</string>
            </attribute>
           </widget>
+          <widget class="ArmDebugPanel" name="armDebugPanel">
+           <attribute name="title">
+            <string>ARM Debug</string>
+           </attribute>
+          </widget>
          </widget>
         </item>
        </layout>
@@ -1097,6 +1102,11 @@ QGroupBox#statusBar QLabel {
    <class>ArmFlashPanel</class>
    <extends>QWidget</extends>
    <header>flash/armflashpanel.h</header>
+  </customwidget>
+  <customwidget>
+   <class>ArmDebugPanel</class>
+   <extends>QWidget</extends>
+   <header>flash/armdebugpanel.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

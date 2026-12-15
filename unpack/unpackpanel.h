@@ -36,6 +36,10 @@ public:
     // 曲线：当前生效的系列（行名/列名 + 颜色），供其它界面展示
     int curveSeriesCount() const;
 
+    // 与其它面板共用同一套曲线后端（同一个端点清单）
+    PlotServer *plotServer() const;
+    PlotLauncher *plotLauncher() const;
+
 protected:
     void resizeEvent(QResizeEvent *event) override;
 

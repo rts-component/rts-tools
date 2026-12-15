@@ -139,7 +139,7 @@ public:
 } // namespace
 
 HighlightDialog::HighlightDialog(const QVector<HighlightRule> &rules, QWidget *parent)
-    : QDialog(parent)
+    : IndependentDialog(parent)
     , m_table(new QTableWidget(this))
 {
     setWindowTitle(tr("Highlight rules"));

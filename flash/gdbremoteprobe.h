@@ -33,6 +33,10 @@ public:
     // 复位用的 monitor 命令；J-Link 是 "reset"，openocd 是 "reset halt"
     void setResetCommand(const QString &command) { m_resetCommand = command; }
 
+    // 关闭时如果内核在跑，默认先 Ctrl-C 停住再 detach（烧录流程需要目标停下）。
+    // 在线监视场景应设为 true：直接 detach，让目标继续运行。
+    void setLeaveRunningOnClose(bool leave) { m_leaveRunningOnClose = leave; }
+
     // 让内核直接跑起来并脱离控制（OpenOCD 用）：发 monitor 命令，之后不再认为内核在受控运行
     bool runFreely(const QString &monitorCommand);
 
@@ -75,6 +79,7 @@ private:
     QHash<int, int> m_registerMap; // Probe::Register → GDB 寄存器编号；没有的就是同一个数
     int m_packetSize = 0x400;
     bool m_running = false;
+    bool m_leaveRunningOnClose = false;
 };
 
 #endif // GDBREMOTEPROBE_H

@@ -1,5 +1,6 @@
 #include "app/serialpanel.h"
 
+#include "common/dialog.h"
 #include "common/jsonstore.h"
 #include "common/plotpaths.h"
 #include "common/translation.h"
@@ -164,6 +165,9 @@ SerialPanel::SerialPanel(QWidget *parent)
     connect(m_periodicTimer, &QTimer::timeout, this, &SerialPanel::sendData);
 
     ui->packPanel->setSender([this](const QByteArray &bytes) { return sendBytes(bytes); });
+    // 解包和 ARM Debug 共用同一个 PlotServer，端点清单由它统一写出
+    ui->armDebugPanel->setPlotBackend(ui->unpackPanel->plotServer(),
+                                      ui->unpackPanel->plotLauncher());
     connect(m_port, &QSerialPort::readyRead, this, &SerialPanel::handleReadyRead);
     connect(m_rtt->socket(), &QTcpSocket::readyRead, this, &SerialPanel::handleReadyRead);
     connect(m_rtt, &RttSession::connected, this, [this] {
@@ -292,6 +296,7 @@ void SerialPanel::changeEvent(QEvent *event)
         ui->unpackPanel->retranslateUi();
         ui->packPanel->retranslateUi();
         ui->armFlashPanel->retranslateUi();
+        ui->armDebugPanel->retranslateUi();
     }
     QWidget::changeEvent(event);
 }
@@ -428,7 +433,7 @@ void SerialPanel::showAbout()
                          QString::fromLatin1(qVersion()));
     // 不用 QMessageBox：全局样式表给它的正文设了 min-width，富文本又不自动撑宽，
     // 文字会被截掉。自己搭一个对话框，正文标签换行、宽度固定。
-    QDialog dialog(this);
+    IndependentDialog dialog(this);
     dialog.setWindowTitle(tr("About rts-tools"));
     auto *label = new QLabel(text, &dialog);
     label->setTextFormat(Qt::RichText);
