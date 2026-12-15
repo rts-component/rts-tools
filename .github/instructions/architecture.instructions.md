@@ -1,0 +1,99 @@
+---
+applyTo: "**"
+---
+
+# 架构说明
+
+## 目标与进程模型
+
+仓库包含两个可执行文件和两个静态库：
+
+- `rts-tools`：主程序，负责串口 / RTT 收发、日志与高亮、解包与组包、ARM Flash 烧录，
+  并把勾选曲线的采样点通过本地管道送出。
+- `rts-plot`：独立曲线查看器进程。解包面板的每一行（组）对应一个 `rts-plot` 进程，
+  进程隔离使单个图表崩溃不影响串口接收、日志和解包。
+- `rts-common`（静态库）：两个可执行文件共用的管道协议、端点清单、JSON 存储、路径、
+  翻译、J-Link 设备列表与路径查找。
+- `rts-flash`（静态库）：ARM Flash 烧录的非界面逻辑，便于单元测试直接链接。
+
+## 目录与模块
+
+| 路径 | 职责 |
+| --- | --- |
+| `app/` | `main.cpp` 入口；`SerialPanel` 主界面（串口/RTT、收发、定时发送、设置备份、语言切换）；`RttSession` 通过 J-Link / OpenOCD 提供 RTT socket；`ReceiveLogView` 日志显示与高亮；`LogFile` 接收内容落盘；`UpdateChecker` 与 `UpdateDialog` 检查更新 |
+| `unpack/` | 解包：`csvparser` 文本 CSV 行；`protocolparser` 二进制帧定义、切帧、校验、位分组与组包；`unpackconfig` 配置模型与 JSON；`UnpackPanel` 面板与曲线同步；`UnpackRowList` 行列表控件；`protocol*`/`*dialog` 编辑对话框 |
+| `pack/` | 组包发送：`PackConfig`/`PackFormat`/`PackRow` 配置模型与 JSON；`PackPanel` 发送列表、格式管理、连续发送与结束符 |
+| `highlight/` | 接收日志高亮规则模型与编辑对话框 |
+| `flash/` | ARM Flash：`armflashpanel` 界面；`firmwareimage`、`elf32`、`flmfile` 固件/算法解析；`probe`、`gdbremoteprobe`、`probeserver` GDB 远程协议与探针；`flashalgo` 算法执行；`flashworker` 后台线程 |
+| `common/` | 共享基础设施：`plotprotocol` 帧编解码与拆帧；`plotendpoints` 端点清单 JSON；`plotpaths` 可执行文件与数据目录；`jsonstore` 统一 JSON 读写与设置导入导出；`translation` 界面语言；`jlinkdevicelist` / `jlinkpaths` J-Link 支持 |
+| `plot/server/` | 主程序侧：`PlotServer` 管理每条管道的服务端、系列、热数据与重连补发；`PlotLauncher` 拉起和回收 `rts-plot` 进程 |
+| `plot/viewer/` | 曲线查看器：`PlotClient` 连接与协议处理；`SampleTable` 采样存储；`PlotCanvas` 绘图；`PlotWindow` 窗口与侧栏；`EndpointDialog` 手动选择端点 |
+| `resources/` | 图标、Windows 资源模板、`rts-tools_zh_CN.ts` / `rts-plot_zh_CN.ts` |
+| `packaging/` | Linux 桌面入口 `.desktop` |
+| `tools/` | 开发脚本（如 `make_icons.py` 生成图标） |
+| `tests/` | Qt Test 单元与集成测试（见 [development.instructions.md](./development.instructions.md)） |
+
+## 主要数据流
+
+### 接收与解包
+
+1. `SerialPanel` 从当前数据源（`QSerialPort` 或 `RttSession` 提供的 socket）读取字节，
+   经 `processReceived()` 统一分发到日志文件、接收日志视图与 `UnpackPanel::feed()`。
+2. `UnpackPanel` 缓冲并按行/帧交给每个分组对应的解析器：
+   - CSV 组：按分隔符切分文本行；
+   - 协议组：按 `ProtoField` 布局切帧、校验并解码，带位分组的字段额外产生位分组数值。
+3. 解析结果写入行列表的值；数字列或位分组若勾选了曲线，采样点通过 `PlotServer::append()`
+   进入对应分组（管道）。
+4. `PlotServer` 为每个分组分配系列号与采样序号，维护最近约 60 s 热数据用于客户端重连补发；
+   同时由 `PlotLauncher` 确保对应的 `rts-plot` 进程存在。
+
+### 曲线查看
+
+- 分组 key 对应一条本地管道（`QLocalServer` / `QLocalSocket`）和一个图表窗口。
+- 协议定义在 `common/plotprotocol.h`：帧格式 `[u32 payloadLen][u8 type][payload]`，
+  payload 使用 `QDataStream` 大端序列化；当前 `kVersion = 2`。
+- 消息覆盖握手（`Hello`/`HelloAck`）、元数据（`LinkMeta`/`SeriesInfo`/`SeriesRemoved`）、
+  采样（`Samples`）、重同步（`Resync`/`ResyncData`）、心跳（`Heartbeat`）与颜色回传（`SeriesColor`）。
+- 双方每 2 s 发心跳，15 s 未收到任何数据判定失联；`PlotClient` 重连后请求 `ts >= fromMs`
+  的补发，`PlotServer` 从热数据中返回。
+- 端点清单写入 `<数据目录>/run/plot-endpoints.json`（`common/plotendpoints.*`），
+  `rts-plot` 读取后连接；用户在曲线窗口修改颜色会回传主程序并保存。
+
+### 发送与组包
+
+- `SerialPanel` 收集发送区内容；`PackPanel` / `PackConfig` 提供可复用组包格式与待发送记录。
+- `buildPayload()` 根据格式（文本、Hex 或 `ProtoField` 布局）生成字节并追加结束符，
+  经 `sendBytes()` 写入串口或 RTT；回环模式下同时进入接收路径。
+- 周期发送由定时器驱动，发送区状态延迟落盘。
+
+### RTT 与 Flash
+
+- `RttSession` 启动 J-Link（`JLinkExe`）或 OpenOCD（DAPLink）进程并连接其本地 RTT 端口，
+  成功后把 socket 作为与串口一致的 `QIODevice` 使用。
+- `ArmFlashPanel` 只负责输入校验与状态显示，任务在 `FlashWorker` 独立线程执行：
+  解析固件（`firmwareimage`/`elf32`）与 FLM 算法（`flmfile`），通过 `GdbRemoteProbe`
+  与探针/OpenOCD 交互，由 `FlashAlgo` 在目标 RAM 中加载并运行烧录算法。
+
+## 未参与构建的目录
+
+`plot/` 根目录下还保留着一组旧版实现文件，当前 `CMakeLists.txt` 并未引用它们，实际构建只使用
+`plot/server/` 与 `plot/viewer/`。修改界面或协议前先确认 `CMakeLists.txt` 中实际编译的是哪一份
+实现，避免改到未被构建的文件。
+
+## 配置与运行数据
+
+数据目录由 `appDataDir()`（`common/plotpaths.h`）决定：默认为可执行文件所在目录；当目录不可写
+或运行在 AppImage 中时，退回系统用户数据目录下的 `rts-tools`。
+
+- `<数据目录>/settings/*.json`、`*.csv`：界面配置、解包/组包格式、高亮规则、语言等。
+- `<数据目录>/run/plot-endpoints.json`：主程序写给 `rts-plot` 的端点清单。
+- `<数据目录>/logs/`：串口接收自动落盘日志，文件名按端口与时间生成。
+
+## 扩展位置提示
+
+- 新协议字段类型 / 转换方式 / 校验算法：修改 `unpack/protocolparser.*`，同步更新
+  `unpack/protocoldialog.*`、`pack/` 的逆操作与 `tests/test_protocolparser.cpp`。
+- 新曲线消息或字段：修改 `common/plotprotocol.*` 的编解码，并在 `plot/server/plotserver.cpp`、
+  `plot/viewer/plotclient.cpp` 与 `tests/test_plotprotocol.cpp` 同步处理。
+- 新界面配置项：在所属模块的配置模型中添加字段，使用 `JsonStore` 持久化，并检查
+  `tests/test_unpackconfig.cpp` 等现有配置测试的覆盖。

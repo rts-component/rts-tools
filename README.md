@@ -13,6 +13,7 @@
 
 ```
 app/        主程序入口与主窗口（串口收发、接收日志）
+.github/    CI 工作流与 AI 助手说明（入口见 .github/copilot-instructions.md）
 unpack/     解包：CSV 文本与二进制协议帧的解析、分组与数据面板
 pack/       组包：可保存的发送列表，支持文本 / Hex / 协议帧打包、结束符和连续发送
 highlight/  接收日志的高亮规则
