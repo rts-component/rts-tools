@@ -17,8 +17,8 @@
     </message>
     <message>
         <location filename="../flash/armdebugpanel.cpp" line="258"/>
-        <source>Select ELF file</source>
-        <translation>选择 ELF 文件</translation>
+        <source>Select ELF/AXF file</source>
+        <translation>选择 ELF/AXF 文件</translation>
     </message>
     <message>
         <location filename="../flash/armdebugpanel.cpp" line="259"/>
@@ -139,8 +139,8 @@
     </message>
     <message>
         <location filename="../flash/armdebugpanel.cpp" line="860"/>
-        <source>ELF file</source>
-        <translation>ELF 文件</translation>
+        <source>ELF/AXF file</source>
+        <translation>ELF/AXF 文件</translation>
     </message>
     <message>
         <location filename="../flash/armdebugpanel.cpp" line="861"/>
@@ -3264,8 +3264,8 @@ Hex mode accepts 0-9 and A-F only, e.g. 01 0A FF.</source>
         <translation>请选择 ELF 和 MAP 文件进行分析</translation>
     </message>
     <message>
-        <source>ELF file</source>
-        <translation>ELF 文件</translation>
+        <source>ELF/AXF file</source>
+        <translation>ELF/AXF 文件</translation>
     </message>
     <message>
         <source>Path to .elf / .axf with symbols</source>
@@ -3340,8 +3340,8 @@ Hex mode accepts 0-9 and A-F only, e.g. 01 0A FF.</source>
         <translation>BSS</translation>
     </message>
     <message>
-        <source>Select ELF file</source>
-        <translation>选择 ELF 文件</translation>
+        <source>Select ELF/AXF file</source>
+        <translation>选择 ELF/AXF 文件</translation>
     </message>
     <message>
         <source>ELF / AXF (*.elf *.axf *.out *.ELF *.AXF);;All files (*)</source>

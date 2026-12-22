@@ -58,7 +58,7 @@ ctest --test-dir build -R test_protocolparser --output-on-failure
 | `test_armdebug` | ELF 数据符号提取、DWARF 类型/数组/结构体解析、变量值格式与数值转换 |
 | `test_flashalgo` | 烧录算法执行（假探针） |
 | `test_gdbremoteprobe` | GDB 远程协议（本机假服务端） |
-| `test_buildanalysis` | ARM Memory Analyzer：ELF 节/符号提取与过滤、GNU ld MAP 内存配置/输入节解析、区域推断与 map 符号回退 |
+| `test_buildanalysis` | ARM Memory Analyzer：ELF 节/符号提取与过滤、GNU ld 与 Keil armlink MAP 的内存区域/输入节/符号解析、区域推断、map 符号回退与无 MAP 时的 DWARF 源文件归属 |
 
 需要窗口的测试在 `tests/CMakeLists.txt` 中设置了 `QT_QPA_PLATFORM=offscreen`；在无显示环境
 直接运行 ctest 时也可以整体设置该环境变量。测试源文件在 `tests/CMakeLists.txt` 中逐个列出，

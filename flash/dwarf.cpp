@@ -16,6 +16,7 @@ constexpr quint32 DW_TAG_enumeration_type = 0x04;
 constexpr quint32 DW_TAG_member = 0x0d;
 constexpr quint32 DW_TAG_pointer_type = 0x0f;
 constexpr quint32 DW_TAG_reference_type = 0x10;
+constexpr quint32 DW_TAG_compile_unit = 0x11;
 constexpr quint32 DW_TAG_structure_type = 0x13;
 constexpr quint32 DW_TAG_subroutine_type = 0x15;
 constexpr quint32 DW_TAG_typedef = 0x16;
@@ -33,9 +34,11 @@ constexpr quint32 DW_TAG_atomic_type = 0x47;
 constexpr quint32 DW_AT_location = 0x02;
 constexpr quint32 DW_AT_name = 0x03;
 constexpr quint32 DW_AT_byte_size = 0x0b;
+constexpr quint32 DW_AT_stmt_list = 0x10;
 constexpr quint32 DW_AT_upper_bound = 0x2f;
 constexpr quint32 DW_AT_count = 0x37;
 constexpr quint32 DW_AT_data_member_location = 0x38;
+constexpr quint32 DW_AT_decl_file = 0x3a;
 constexpr quint32 DW_AT_declaration = 0x3c;
 constexpr quint32 DW_AT_encoding = 0x3e;
 constexpr quint32 DW_AT_specification = 0x47;
@@ -346,6 +349,12 @@ struct Die
     bool hasMemberLocation = false;
     quint32 memberLocation = 0;
 
+    bool hasDeclFile = false;
+    quint32 declFile = 0;
+
+    bool hasStmtList = false;
+    quint32 stmtList = 0;
+
     bool declaration = false;
 };
 
@@ -355,6 +364,8 @@ struct CuInfo
     quint32 end = 0;
     quint16 version = 4;
     quint8 addrSize = 4;
+    bool hasStmtList = false;
+    quint32 stmtList = 0;
 };
 
 struct FormValue
@@ -632,6 +643,22 @@ void applyAttribute(Die *die, quint32 name, const FormValue &value)
             }
         }
         break;
+    case DW_AT_decl_file: {
+        quint64 file = 0;
+        if (asUnsigned(&file)) {
+            die->hasDeclFile = true;
+            die->declFile = quint32(file);
+        }
+        break;
+    }
+    case DW_AT_stmt_list: {
+        quint64 offset = 0;
+        if (asUnsigned(&offset)) {
+            die->hasStmtList = true;
+            die->stmtList = quint32(offset);
+        }
+        break;
+    }
     case DW_AT_declaration:
         die->declaration = value.kind == FormValue::Kind::Unsigned && value.u != 0;
         break;
@@ -649,6 +676,21 @@ bool locationAddress(const QByteArray &block, quint8 addrSize, quint64 *address)
     quint64 value = 0;
     for (int i = 0; i < addrSize; ++i)
         value |= quint64(quint8(block.at(1 + i))) << (8 * i);
+    if (block.size() > 1 + int(addrSize)) {
+        Reader expr(QByteArray(block.constData() + 1 + addrSize,
+                               block.size() - 1 - int(addrSize)));
+        while (!expr.atEnd()) {
+            // 处理紧跟 DW_OP_addr 的 DW_OP_plus_uconst（如数组切片/结构体成员定位）；
+            // 后续复杂表达式（DW_OP_piece 等）仍保留基地址用于归属
+            const quint8 opcode = expr.u8();
+            if (!expr.ok() || opcode != 0x23)
+                break;
+            const quint64 offset = expr.uleb();
+            if (!expr.ok())
+                return false;
+            value += offset;
+        }
+    }
     *address = value;
     return true;
 }
@@ -906,54 +948,25 @@ private:
     QSet<int> m_active;
 };
 
-} // namespace
-
-QString DebugTypeInfo::describe() const
+struct ParsedDwarf
 {
-    if (!isKnown())
-        return {};
-    QStringList lines;
-    QString head = displayName;
-    if (byteSize > 0)
-        head += QStringLiteral(" (%1 bytes)").arg(byteSize);
-    if (kind == DebugTypeKind::Scalar) {
-        if (isFloat)
-            head += QStringLiteral(", float");
-        else if (isSigned)
-            head += QStringLiteral(", signed");
-        else
-            head += QStringLiteral(", unsigned");
-        if (isBool)
-            head += QStringLiteral(", bool");
-    } else if (kind == DebugTypeKind::Array) {
-        if (arrayCount > 0)
-            head += QStringLiteral(", %1 element(s)").arg(arrayCount);
-        if (!elementDisplay.isEmpty())
-            head += QStringLiteral(", element: %1").arg(elementDisplay);
-    }
-    lines.append(head);
-    for (const DebugMember &member : members) {
-        lines.append(QStringLiteral("+0x%1  %2  %3")
-                             .arg(member.offset, 0, 16)
-                             .arg(member.typeName.isEmpty() ? QStringLiteral("?") : member.typeName)
-                             .arg(member.name));
-    }
-    return lines.join(QLatin1Char('\n'));
-}
+    QVector<Die> dies;
+    QVector<CuInfo> cus;
+};
 
-DwarfTypeIndex parseDwarfTypes(const Elf32 &elf)
+ParsedDwarf parseDwarfDies(const Elf32 &elf)
 {
-    DwarfTypeIndex result;
+    ParsedDwarf parsed;
     const QByteArray infoData = sectionData(elf, QStringLiteral(".debug_info"));
     const QByteArray abbrevData = sectionData(elf, QStringLiteral(".debug_abbrev"));
     const QByteArray strData = sectionData(elf, QStringLiteral(".debug_str"));
     const QByteArray lineStrData = sectionData(elf, QStringLiteral(".debug_line_str"));
     if (infoData.isEmpty() || abbrevData.isEmpty())
-        return result;
+        return parsed;
 
     QHash<quint32, QHash<quint32, Abbrev>> abbrevCache;
-    QVector<Die> dies;
-    QVector<CuInfo> cus;
+    QVector<Die> &dies = parsed.dies;
+    QVector<CuInfo> &cus = parsed.cus;
 
     quint64 offset = 0;
     while (offset + 4 <= quint64(infoData.size())) {
@@ -1046,6 +1059,10 @@ DwarfTypeIndex parseDwarfTypes(const Elf32 &elf)
                 dies[parent].children.append(dieIndex);
             if (abbrev.hasChildren)
                 stack.append(dieIndex);
+            if (die.tag == DW_TAG_compile_unit && die.hasStmtList && cuIndex < cus.size()) {
+                cus[cuIndex].hasStmtList = true;
+                cus[cuIndex].stmtList = die.stmtList;
+            }
         }
 
         if (failed) {
@@ -1055,6 +1072,276 @@ DwarfTypeIndex parseDwarfTypes(const Elf32 &elf)
         offset = unitEnd;
     }
 
+    return parsed;
+}
+
+QString baseName(QString path)
+{
+    path.replace(QLatin1Char('\\'), QLatin1Char('/'));
+    const int slash = path.lastIndexOf(QLatin1Char('/'));
+    return slash >= 0 ? path.mid(slash + 1) : path;
+}
+
+struct LineProgram
+{
+    QStringList files; // 下标从 1 开始；0 为空
+    QVector<DwarfSourceRange> ranges;
+};
+
+bool parseLineProgram(const QByteArray &lineData, quint64 offset, quint8 addrSize,
+                      LineProgram *out)
+{
+    if (offset + 4 > quint64(lineData.size()))
+        return false;
+    Reader h(lineData);
+    if (!h.seek(offset))
+        return false;
+    const quint32 unitLength = h.u32();
+    if (!h.ok() || unitLength == 0 || unitLength == 0xffffffffu)
+        return false;
+    const quint64 unitEnd = offset + 4 + unitLength;
+    if (unitEnd > quint64(lineData.size()))
+        return false;
+    const quint16 version = h.u16();
+    if (version < 2 || version > 4)
+        return false;
+    const quint32 headerLength = h.u32();
+    if (!h.ok())
+        return false;
+    const quint64 programStart = h.pos() + headerLength;
+    if (programStart > unitEnd)
+        return false;
+
+    const quint8 minInstLength = h.u8();
+    const quint8 maxOpsPerInst = version >= 4 ? h.u8() : 1;
+    h.u8(); // default_is_stmt
+    const qint8 lineBase = static_cast<qint8>(h.u8());
+    const quint8 lineRange = h.u8();
+    const quint8 opcodeBase = h.u8();
+    if (!h.ok() || minInstLength == 0 || maxOpsPerInst == 0 || lineRange == 0
+        || opcodeBase == 0) {
+        return false;
+    }
+
+    QVector<quint8> standardLengths(opcodeBase > 0 ? opcodeBase - 1 : 0);
+    for (int i = 0; i < standardLengths.size(); ++i)
+        standardLengths[i] = h.u8();
+    if (!h.ok())
+        return false;
+
+    // include_directories：以空字符串结束，这里只需要文件表
+    while (h.pos() < programStart) {
+        const QByteArray dir = h.cstring();
+        if (!h.ok())
+            return false;
+        if (dir.isEmpty())
+            break;
+    }
+    LineProgram program;
+    program.files.append(QString());
+    while (h.pos() < programStart) {
+        const QByteArray name = h.cstring();
+        if (!h.ok())
+            return false;
+        if (name.isEmpty())
+            break;
+        h.uleb(); // directory index
+        h.uleb(); // mtime
+        h.uleb(); // length
+        if (!h.ok())
+            return false;
+        program.files.append(baseName(QString::fromUtf8(name)));
+    }
+
+    struct State
+    {
+        quint32 address = 0;
+        quint32 opIndex = 0;
+        quint32 file = 1;
+        qint32 line = 1;
+        quint32 isa = 0;
+    };
+    struct Row
+    {
+        quint32 address = 0;
+        quint32 file = 1;
+        bool endSequence = false;
+    };
+    State state;
+    QVector<Row> rows;
+    auto resetState = [&state]() { state = State(); };
+    auto advanceAddress = [&state, minInstLength, maxOpsPerInst](quint64 operationAdvance) {
+        const quint64 total = quint64(state.opIndex) + operationAdvance;
+        state.address += quint32(minInstLength * (total / maxOpsPerInst));
+        state.opIndex = quint32(total % maxOpsPerInst);
+    };
+    auto emitRow = [&rows, &state](bool endSequence) {
+        Row row;
+        row.address = state.address;
+        row.file = state.file;
+        row.endSequence = endSequence;
+        rows.append(row);
+    };
+
+    Reader p(lineData, unitEnd);
+    if (!p.seek(programStart))
+        return false;
+    while (p.ok() && p.pos() < unitEnd) {
+        const quint8 opcode = p.u8();
+        if (!p.ok())
+            break;
+        if (opcode == 0) {
+            const quint64 length = p.uleb();
+            if (!p.ok() || length == 0)
+                break;
+            const quint64 nextPos = p.pos() + length;
+            if (nextPos > unitEnd)
+                break;
+            const quint8 subOpcode = p.u8();
+            if (subOpcode == 1) { // DW_LNE_end_sequence
+                emitRow(true);
+                resetState();
+            } else if (subOpcode == 2) { // DW_LNE_set_address
+                if (length >= 1 + quint64(addrSize)) {
+                    state.address = quint32(p.addr(addrSize));
+                    state.opIndex = 0;
+                }
+            } else if (subOpcode == 3) { // DW_LNE_define_file
+                const QByteArray name = p.cstring();
+                p.uleb();
+                p.uleb();
+                p.uleb();
+                if (p.ok() && !name.isEmpty())
+                    program.files.append(baseName(QString::fromUtf8(name)));
+            } else if (subOpcode == 4) { // DW_LNE_set_discriminator
+                p.uleb();
+            }
+            if (!p.seek(nextPos))
+                break;
+            continue;
+        }
+
+        if (opcode < opcodeBase) {
+            switch (opcode) {
+            case 1: // DW_LNS_copy
+                emitRow(false);
+                break;
+            case 2: // DW_LNS_advance_pc
+                advanceAddress(p.uleb());
+                break;
+            case 3: // DW_LNS_advance_line
+                state.line += qint32(p.sleb());
+                break;
+            case 4: // DW_LNS_set_file
+                state.file = quint32(p.uleb());
+                break;
+            case 5: // DW_LNS_set_column
+                p.uleb();
+                break;
+            case 8: { // DW_LNS_const_add_pc
+                const quint64 adjusted = quint64(255 - opcodeBase);
+                advanceAddress(adjusted / lineRange);
+                break;
+            }
+            case 9: // DW_LNS_fixed_advance_pc
+                state.address += p.u16();
+                state.opIndex = 0;
+                break;
+            case 12: // DW_LNS_set_isa
+                state.isa = quint32(p.uleb());
+                break;
+            default: {
+                // 其余标准操作码（negate_stmt / set_basic_block 等）没有或跳过操作数
+                const int index = int(opcode) - 1;
+                const int operandCount =
+                        index >= 0 && index < standardLengths.size() ? standardLengths.at(index)
+                                                                     : 0;
+                for (int i = 0; i < operandCount; ++i)
+                    p.uleb();
+                break;
+            }
+            }
+            if (!p.ok())
+                break;
+            continue;
+        }
+
+        const quint64 adjusted = quint64(opcode - opcodeBase);
+        advanceAddress(adjusted / lineRange);
+        state.line += lineBase + qint32(adjusted % lineRange);
+        emitRow(false);
+        if (!p.ok())
+            break;
+    }
+    if (!p.ok())
+        return false;
+
+    // 把行号表中的行转换成地址区间；每个 end_sequence 结束一个序列
+    int sequenceStart = 0;
+    for (int i = 0; i < rows.size(); ++i) {
+        if (!rows.at(i).endSequence)
+            continue;
+        const quint32 endAddress = rows.at(i).address;
+        for (int j = sequenceStart; j < i; ++j) {
+            const quint32 start = rows.at(j).address;
+            const quint32 end = j + 1 < i ? rows.at(j + 1).address : endAddress;
+            if (start >= end || rows.at(j).file == 0 || rows.at(j).file >= program.files.size())
+                continue;
+            DwarfSourceRange range;
+            range.begin = start;
+            range.end = end;
+            range.file = program.files.at(int(rows.at(j).file));
+            if (!range.file.isEmpty())
+                program.ranges.append(range);
+        }
+        sequenceStart = i + 1;
+    }
+    if (out)
+        *out = program;
+    return true;
+}
+
+} // namespace
+
+QString DebugTypeInfo::describe() const
+{
+    if (!isKnown())
+        return {};
+    QStringList lines;
+    QString head = displayName;
+    if (byteSize > 0)
+        head += QStringLiteral(" (%1 bytes)").arg(byteSize);
+    if (kind == DebugTypeKind::Scalar) {
+        if (isFloat)
+            head += QStringLiteral(", float");
+        else if (isSigned)
+            head += QStringLiteral(", signed");
+        else
+            head += QStringLiteral(", unsigned");
+        if (isBool)
+            head += QStringLiteral(", bool");
+    } else if (kind == DebugTypeKind::Array) {
+        if (arrayCount > 0)
+            head += QStringLiteral(", %1 element(s)").arg(arrayCount);
+        if (!elementDisplay.isEmpty())
+            head += QStringLiteral(", element: %1").arg(elementDisplay);
+    }
+    lines.append(head);
+    for (const DebugMember &member : members) {
+        lines.append(QStringLiteral("+0x%1  %2  %3")
+                             .arg(member.offset, 0, 16)
+                             .arg(member.typeName.isEmpty() ? QStringLiteral("?") : member.typeName)
+                             .arg(member.name));
+    }
+    return lines.join(QLatin1Char('\n'));
+}
+
+DwarfTypeIndex parseDwarfTypes(const Elf32 &elf)
+{
+    DwarfTypeIndex result;
+    ParsedDwarf parsed = parseDwarfDies(elf);
+    const QVector<Die> &dies = parsed.dies;
+    const QVector<CuInfo> &cus = parsed.cus;
     if (dies.isEmpty())
         return result;
 
@@ -1113,5 +1400,78 @@ DwarfTypeIndex parseDwarfTypes(const Elf32 &elf)
     }
     for (const QString &name : std::as_const(ambiguousNames))
         result.byName.remove(name);
+    return result;
+}
+
+QString DwarfSourceIndex::fileForAddress(quint32 address) const
+{
+    if (ranges.isEmpty())
+        return {};
+    int low = 0;
+    int high = ranges.size();
+    while (low < high) {
+        const int mid = (low + high) / 2;
+        if (ranges.at(mid).begin <= address)
+            low = mid + 1;
+        else
+            high = mid;
+    }
+    for (int i = low - 1; i >= 0; --i) {
+        const DwarfSourceRange &range = ranges.at(i);
+        if (address < range.end)
+            return range.file;
+        if (range.end <= address)
+            break;
+    }
+    return {};
+}
+
+DwarfSourceIndex parseDwarfSources(const Elf32 &elf)
+{
+    DwarfSourceIndex result;
+    ParsedDwarf parsed = parseDwarfDies(elf);
+    if (parsed.cus.isEmpty())
+        return result;
+
+    const QByteArray lineData = sectionData(elf, QStringLiteral(".debug_line"));
+    QVector<LineProgram> cuPrograms(parsed.cus.size());
+    QVector<bool> cuHasProgram(parsed.cus.size(), false);
+    for (int i = 0; i < parsed.cus.size(); ++i) {
+        const CuInfo &cu = parsed.cus.at(i);
+        if (!cu.hasStmtList || lineData.isEmpty())
+            continue;
+        LineProgram program;
+        if (!parseLineProgram(lineData, cu.stmtList, cu.addrSize, &program))
+            continue;
+        cuHasProgram[i] = true;
+        result.ranges += program.ranges;
+        cuPrograms[i] = std::move(program);
+    }
+
+    for (const Die &die : std::as_const(parsed.dies)) {
+        if (die.tag != DW_TAG_variable || !die.hasLocation || !die.hasDeclFile)
+            continue;
+        if (die.cuIndex < 0 || die.cuIndex >= parsed.cus.size() || !cuHasProgram.at(die.cuIndex))
+            continue;
+        const LineProgram &program = cuPrograms.at(die.cuIndex);
+        if (die.declFile == 0 || die.declFile >= quint32(program.files.size()))
+            continue;
+        const QString file = program.files.at(int(die.declFile));
+        if (file.isEmpty())
+            continue;
+        quint64 address = 0;
+        if (!locationAddress(die.location, parsed.cus.at(die.cuIndex).addrSize, &address)
+            || address == 0 || address > 0xFFFFFFFFull) {
+            continue;
+        }
+        result.variables.insert(quint32(address), file);
+    }
+
+    std::sort(result.ranges.begin(), result.ranges.end(),
+              [](const DwarfSourceRange &left, const DwarfSourceRange &right) {
+                  if (left.begin != right.begin)
+                      return left.begin < right.begin;
+                  return left.end < right.end;
+              });
     return result;
 }

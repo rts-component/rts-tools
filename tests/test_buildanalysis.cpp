@@ -55,6 +55,160 @@ QByteArray sampleMap()
             "                0x08000060       0x08 build/wrapped.o (size before relaxing)\n");
 }
 
+QByteArray sampleKeilMap()
+{
+    return QByteArrayLiteral(
+            "Image Symbol Table\n"
+            "\n"
+            "    Local Symbols\n"
+            "\n"
+            "    Symbol Name                              Value     Ov Type        Size  Object(Section)\n"
+            "\n"
+            "    main                                    0x08000011   Thumb Code    32  main.o(.text)\n"
+            "    helper                                  0x08000030   Thumb Code    16  helpers.o(.text)\n"
+            "    g_var                                   0x20000000   Data          32  main.o(.data)\n"
+            "    bss_var                                 0x20000020   Data          48  helpers.o(.bss)\n"
+            "\n"
+            "    Global Symbols\n"
+            "\n"
+            "    Symbol Name                              Value     Ov Type        Size  Object(Section)\n"
+            "\n"
+            "    __Vectors                               0x08000000   Data          16  startup.o(.vectors)\n"
+            "\n"
+            "==============================================================================\n"
+            "\n"
+            "Memory Map of the image\n"
+            "\n"
+            "  Image Entry point : 0x08000011\n"
+            "\n"
+            "  Load Region LR_IROM1 (Base: 0x08000000, Size: 0x00000060, Max: 0x00010000, ABSOLUTE)\n"
+            "\n"
+            "    Execution Region ER_IROM1 (Exec base: 0x08000000, Load base: 0x08000000, Size: 0x00000060, Max: 0x00010000, ABSOLUTE)\n"
+            "\n"
+            "    Exec Addr    Load Addr    Size         Type   Attr      Idx    E Section Name        Object\n"
+            "\n"
+            "    0x08000000   0x08000000   0x00000010   Data   RO            1    .vectors             startup.o\n"
+            "    0x08000010   0x08000010   0x00000020   Code   RO            2  * .text.main           main.o\n"
+            "    0x08000030   0x08000030   0x00000010   Code   RO            3    .text.helper         helpers.o\n"
+            "    0x08000050   0x08000050   0x00000010   Data   RO            4    .rodata              main.o\n"
+            "\n"
+            "    Execution Region ER_RW_IRAM1 (Exec base: 0x20000000, Load base: 0x08000060, Size: 0x00000050, Max: 0x00003000, ABSOLUTE)\n"
+            "\n"
+            "    0x20000000   0x08000060   0x00000020   Data   RW            5    .data                main.o\n"
+            "    0x20000020   0x20000020   0x00000030   Zero   RW            6    .bss                 helpers.o\n");
+}
+
+void appendU16(QByteArray &out, quint16 value)
+{
+    out.append(char(value & 0xff));
+    out.append(char((value >> 8) & 0xff));
+}
+
+void appendU32(QByteArray &out, quint32 value)
+{
+    for (int i = 0; i < 4; ++i)
+        out.append(char((value >> (8 * i)) & 0xff));
+}
+
+QByteArray buildDwarfElf()
+{
+    // 最小 DWARF4：一个编译单元（main.c），一个变量 g_var，以及行号表范围
+    // 0x08000010..0x08000030 -> main.c
+    QByteArray abbrev;
+    abbrev.append(char(1)); // code 1: compile_unit
+    abbrev.append(char(0x11));
+    abbrev.append(char(1));
+    abbrev.append(char(0x03));
+    abbrev.append(char(0x08)); // DW_AT_name, string
+    abbrev.append(char(0x10));
+    abbrev.append(char(0x17)); // DW_AT_stmt_list, sec_offset
+    abbrev.append(char(0));
+    abbrev.append(char(0));
+    abbrev.append(char(2)); // code 2: variable
+    abbrev.append(char(0x34));
+    abbrev.append(char(0));
+    abbrev.append(char(0x03));
+    abbrev.append(char(0x08)); // DW_AT_name, string
+    abbrev.append(char(0x3a));
+    abbrev.append(char(0x0b)); // DW_AT_decl_file, data1
+    abbrev.append(char(0x02));
+    abbrev.append(char(0x18)); // DW_AT_location, exprloc
+    abbrev.append(char(0));
+    abbrev.append(char(0));
+    abbrev.append(char(0));
+
+    QByteArray infoBody;
+    appendU16(infoBody, 4); // version
+    appendU32(infoBody, 0); // abbrev offset
+    infoBody.append(char(4)); // address size
+    infoBody.append(char(1)); // compile_unit
+    infoBody.append("main.c", 6);
+    infoBody.append(char(0));
+    appendU32(infoBody, 0); // stmt_list
+    infoBody.append(char(2)); // variable
+    infoBody.append("g_var", 5);
+    infoBody.append(char(0));
+    infoBody.append(char(1)); // decl_file
+    infoBody.append(char(5)); // DW_OP_addr + 4 字节地址
+    infoBody.append(char(0x03));
+    appendU32(infoBody, 0x20000000);
+    infoBody.append(char(0)); // 结束 compile_unit 的子项
+    QByteArray info;
+    appendU32(info, quint32(infoBody.size()));
+    info += infoBody;
+
+    QByteArray lineProgram;
+    lineProgram.append(char(0)); // DW_LNE_set_address
+    lineProgram.append(char(5));
+    lineProgram.append(char(2));
+    appendU32(lineProgram, 0x08000010);
+    lineProgram.append(char(1)); // DW_LNS_copy
+    lineProgram.append(char(2)); // DW_LNS_advance_pc + 0x20
+    lineProgram.append(char(0x20));
+    lineProgram.append(char(1)); // DW_LNS_copy
+    lineProgram.append(char(0)); // DW_LNE_end_sequence
+    lineProgram.append(char(1));
+    lineProgram.append(char(1));
+
+    QByteArray lineHeader;
+    lineHeader.append(char(1)); // min_inst_length
+    lineHeader.append(char(1)); // max_ops_per_inst
+    lineHeader.append(char(1)); // default_is_stmt
+    lineHeader.append(char(0xfb)); // line_base = -5
+    lineHeader.append(char(14)); // line_range
+    lineHeader.append(char(13)); // opcode_base
+    lineHeader.append(QByteArray::fromHex("000101010100000001000001")); // standard lengths
+    lineHeader.append(char(0)); // include_directories 结束
+    lineHeader.append("main.c", 6);
+    lineHeader.append(char(0)); // 文件名字符串结束
+    lineHeader.append(char(0)); // dir index
+    lineHeader.append(char(0)); // mtime
+    lineHeader.append(char(0)); // length
+    lineHeader.append(char(0)); // file_names 结束
+
+    QByteArray lineBody;
+    appendU16(lineBody, 4);
+    appendU32(lineBody, quint32(lineHeader.size()));
+    lineBody += lineHeader;
+    lineBody += lineProgram;
+    QByteArray line;
+    appendU32(line, quint32(lineBody.size()));
+    line += lineBody;
+
+    QVector<ElfBuilder::Section> sections = {
+        {QStringLiteral(".text"), 1, 6, 0x08000010, QByteArray(0x30, '\0')},
+        {QStringLiteral(".data"), 1, 3, 0x20000000, QByteArray(0x10, '\0')},
+        {QStringLiteral(".debug_abbrev"), 1, 0, 0, abbrev},
+        {QStringLiteral(".debug_info"), 1, 0, 0, info},
+        {QStringLiteral(".debug_line"), 1, 0, 0, line},
+    };
+    QVector<ElfBuilder::Symbol> symbols = {
+        {QStringLiteral("main"), 0x08000011, 1, 2, 1, 0x20}, // .text 是第 1 个节，带 Thumb bit0
+        {QStringLiteral("g_var"), 0x20000000, 2, 1, 0, 4}, // .data 是第 2 个节
+    };
+    return ElfBuilder::build(sections, symbols, {});
+}
+
 const BuildAnalysis::FileSummary *findFile(const BuildAnalysis::BuildAnalysis &analysis,
                                            const QString &name)
 {
@@ -84,8 +238,12 @@ class TestBuildAnalysis : public QObject
 private slots:
     void parsesMemoryConfigurationAndInputSections();
     void analyzesElfAndMap();
-    void infersRegionsWithoutMap();
+    void parsesKeilMap();
+    void analyzesKeilElfAndMap();
+    void fallsBackToKeilMapSymbolsWhenElfStripped();
     void fallsBackToMapSymbolsWhenElfStripped();
+    void attributesFilesFromDwarfWithoutMap();
+    void infersRegionsWithoutMap();
 };
 
 void TestBuildAnalysis::parsesMemoryConfigurationAndInputSections()
@@ -180,6 +338,132 @@ void TestBuildAnalysis::analyzesElfAndMap()
             findFile(analysis, QStringLiteral("startup.o"));
     QVERIFY(startupFile);
     QCOMPARE(startupFile->text, quint64(0x10));
+}
+
+void TestBuildAnalysis::parsesKeilMap()
+{
+    BuildAnalysis::MapInfo info;
+    QString error;
+    QVERIFY(BuildAnalysis::parseMap(sampleKeilMap(), &info, &error));
+
+    QCOMPARE(info.regions.size(), 2);
+    QCOMPARE(info.regions.at(0).name, QStringLiteral("ER_IROM1"));
+    QCOMPARE(info.regions.at(0).origin, quint32(0x08000000));
+    QCOMPARE(info.regions.at(0).length, quint32(0x10000));
+    QCOMPARE(info.regions.at(1).name, QStringLiteral("ER_RW_IRAM1"));
+    QCOMPARE(info.regions.at(1).origin, quint32(0x20000000));
+    QCOMPARE(info.regions.at(1).length, quint32(0x3000));
+
+    QCOMPARE(info.inputSections.size(), 6);
+    QCOMPARE(info.inputSections.at(1).name, QStringLiteral(".text.main"));
+    QCOMPARE(info.inputSections.at(1).address, quint32(0x08000010));
+    QCOMPARE(info.inputSections.at(1).size, quint32(0x20));
+    QCOMPARE(info.inputSections.at(1).object, QStringLiteral("main.o"));
+    QCOMPARE(info.inputSections.at(5).object, QStringLiteral("helpers.o"));
+
+    bool foundMain = false;
+    bool foundVectors = false;
+    for (const BuildAnalysis::MapSymbol &symbol : info.symbols) {
+        if (symbol.name == QStringLiteral("main")) {
+            foundMain = true;
+            QCOMPARE(symbol.address, quint32(0x08000010)); // Thumb bit0 已清除
+            QCOMPARE(symbol.size, quint64(32));
+            QCOMPARE(symbol.object, QStringLiteral("main.o"));
+        } else if (symbol.name == QStringLiteral("__Vectors")) {
+            foundVectors = true;
+            QCOMPARE(symbol.address, quint32(0x08000000));
+            QCOMPARE(symbol.size, quint64(16));
+            QCOMPARE(symbol.object, QStringLiteral("startup.o"));
+        }
+    }
+    QVERIFY(foundMain);
+    QVERIFY(foundVectors);
+}
+
+void TestBuildAnalysis::analyzesKeilElfAndMap()
+{
+    BuildAnalysis::BuildAnalysis analysis;
+    QString error;
+    QVERIFY2(BuildAnalysis::analyze(buildElf(true), sampleKeilMap(), &analysis, &error),
+             qPrintable(error));
+
+    const BuildAnalysis::MemoryRegion *flash = findRegion(analysis, QStringLiteral("ER_IROM1"));
+    QVERIFY(flash);
+    QCOMPARE(flash->used, quint64(0x60));
+
+    const BuildAnalysis::MemoryRegion *ram =
+            findRegion(analysis, QStringLiteral("ER_RW_IRAM1"));
+    QVERIFY(ram);
+    QCOMPARE(ram->used, quint64(0x50));
+
+    const BuildAnalysis::FileSummary *mainFile = findFile(analysis, QStringLiteral("main.o"));
+    QVERIFY(mainFile);
+    QCOMPARE(mainFile->text, quint64(0x30));
+    QCOMPARE(mainFile->data, quint64(0x20));
+
+    const BuildAnalysis::FileSummary *helperFile =
+            findFile(analysis, QStringLiteral("helpers.o"));
+    QVERIFY(helperFile);
+    QCOMPARE(helperFile->text, quint64(0x10));
+    QCOMPARE(helperFile->bss, quint64(0x30));
+
+    const BuildAnalysis::FileSummary *startupFile =
+            findFile(analysis, QStringLiteral("startup.o"));
+    QVERIFY(startupFile);
+    QCOMPARE(startupFile->text, quint64(0x10));
+}
+
+void TestBuildAnalysis::fallsBackToKeilMapSymbolsWhenElfStripped()
+{
+    BuildAnalysis::BuildAnalysis analysis;
+    QString error;
+    QVERIFY2(BuildAnalysis::analyze(buildElf(false), sampleKeilMap(), &analysis, &error),
+             qPrintable(error));
+
+    QCOMPARE(analysis.symbols.size(), 5);
+    bool foundMain = false;
+    for (const BuildAnalysis::BuildSymbol &symbol : analysis.symbols) {
+        if (symbol.name == QStringLiteral("main")) {
+            foundMain = true;
+            QCOMPARE(symbol.address, quint32(0x08000010));
+            QCOMPARE(symbol.size, quint64(32));
+            QCOMPARE(symbol.file, QStringLiteral("main.o"));
+        }
+    }
+    QVERIFY(foundMain);
+
+    const BuildAnalysis::FileSummary *mainFile = findFile(analysis, QStringLiteral("main.o"));
+    QVERIFY(mainFile);
+    QCOMPARE(mainFile->text, quint64(0x20));
+    QCOMPARE(mainFile->data, quint64(0x20));
+}
+
+void TestBuildAnalysis::attributesFilesFromDwarfWithoutMap()
+{
+    BuildAnalysis::BuildAnalysis analysis;
+    QString error;
+    QVERIFY2(BuildAnalysis::analyze(buildDwarfElf(), QByteArray(), &analysis, &error),
+             qPrintable(error));
+
+    bool foundMain = false;
+    bool foundVar = false;
+    for (const BuildAnalysis::BuildSymbol &symbol : analysis.symbols) {
+        if (symbol.name == QStringLiteral("main")) {
+            foundMain = true;
+            QCOMPARE(symbol.file, QStringLiteral("main.c"));
+        } else if (symbol.name == QStringLiteral("g_var")) {
+            foundVar = true;
+            QCOMPARE(symbol.file, QStringLiteral("main.c"));
+        }
+    }
+    QVERIFY(foundMain);
+    QVERIFY(foundVar);
+
+    const BuildAnalysis::FileSummary *mainFile = findFile(analysis, QStringLiteral("main.c"));
+    QVERIFY(mainFile);
+    QCOMPARE(mainFile->text, quint64(0x20));
+    QCOMPARE(mainFile->data, quint64(4));
+    QCOMPARE(mainFile->bss, quint64(0));
 }
 
 void TestBuildAnalysis::infersRegionsWithoutMap()

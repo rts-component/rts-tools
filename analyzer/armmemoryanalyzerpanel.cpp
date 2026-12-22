@@ -266,7 +266,7 @@ ArmMemoryAnalyzerPanel::ArmMemoryAnalyzerPanel(QWidget *parent)
 
 void ArmMemoryAnalyzerPanel::retranslateUi()
 {
-    m_elfLabel->setText(tr("ELF file"));
+    m_elfLabel->setText(tr("ELF/AXF file"));
     m_elfEdit->setPlaceholderText(tr("Path to .elf / .axf with symbols"));
     m_elfBrowseButton->setText(tr("Browse..."));
     m_mapLabel->setText(tr("MAP file"));
@@ -292,7 +292,7 @@ void ArmMemoryAnalyzerPanel::browseElf()
     else
         start = QFileInfo(start).absolutePath();
     const QString path = QFileDialog::getOpenFileName(
-            this, tr("Select ELF file"), start,
+            this, tr("Select ELF/AXF file"), start,
             tr("ELF / AXF (*.elf *.axf *.out *.ELF *.AXF);;All files (*)"));
     if (path.isEmpty())
         return;

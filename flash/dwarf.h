@@ -64,8 +64,26 @@ struct DwarfTypeIndex
     QHash<QString, DebugTypeInfo> byName;    // 仅声明/找不到地址时按名字回退
 };
 
+struct DwarfSourceRange
+{
+    quint32 begin = 0;
+    quint32 end = 0;
+    QString file;
+};
+
+struct DwarfSourceIndex
+{
+    QVector<DwarfSourceRange> ranges; // 代码地址范围到源文件（来自 .debug_line）
+    QHash<quint32, QString> variables; // 变量地址到源文件（来自 .debug_info）
+    QString fileForAddress(quint32 address) const;
+};
+
 // 解析 ELF 里的 DWARF 调试信息，建立变量地址 / 名字到类型的索引。
 // 没有调试信息、版本不支持或解析失败时返回空索引（调用方退回只看符号表大小）。
 DwarfTypeIndex parseDwarfTypes(const Elf32 &elf);
+
+// 解析 ELF 里的 DWARF 调试信息，建立代码/变量地址到源文件的索引。
+// 用于没有 MAP 文件时给 ELF 符号提供源文件归属；没有调试信息时返回空索引。
+DwarfSourceIndex parseDwarfSources(const Elf32 &elf);
 
 #endif // DWARF_H

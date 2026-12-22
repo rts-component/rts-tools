@@ -34,6 +34,7 @@ struct MapSymbol
 {
     QString name;
     quint32 address = 0;
+    quint64 size = 0; // Keil 符号表带大小；GNU ld map 的符号行只有地址
     QString object;
 };
 

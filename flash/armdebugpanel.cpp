@@ -271,7 +271,7 @@ void ArmDebugPanel::setPlotBackend(PlotServer *server, PlotLauncher *launcher)
 void ArmDebugPanel::browseElf()
 {
     const QString path = QFileDialog::getOpenFileName(
-            this, tr("Select ELF file"), m_elfEdit->text(),
+            this, tr("Select ELF/AXF file"), m_elfEdit->text(),
             tr("ELF / AXF (*.elf *.axf *.ELF *.AXF *.out);;All files (*)"));
     if (path.isEmpty())
         return;
@@ -1474,7 +1474,7 @@ void ArmDebugPanel::saveConfig() const
 
 void ArmDebugPanel::retranslateUi()
 {
-    m_elfLabel->setText(tr("ELF file"));
+    m_elfLabel->setText(tr("ELF/AXF file"));
     m_elfEdit->setPlaceholderText(tr("Path to .elf / .axf with symbols"));
     m_browseButton->setText(tr("Browse..."));
     m_loadButton->setText(tr("Load"));

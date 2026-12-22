@@ -1,5 +1,6 @@
 #include "analyzer/buildanalysis.h"
 
+#include "flash/dwarf.h"
 #include "flash/elf32.h"
 
 #include <QCoreApplication>
@@ -45,6 +46,27 @@ QString cleanObjectField(QString text)
             QStringLiteral(R"(\s*\(\s*size before relaxing\s*\)\s*$)"));
     text.remove(suffix);
     return text.trimmed();
+}
+
+// Keil 的 Object(Section) 列可能是 main.o(.text) 或 lib.a(obj.o)；去掉节名后缀，
+// 但保留压缩库成员（括号里是 .o/.obj）
+QString normalizeMapObject(QString text)
+{
+    text = text.trimmed();
+    const int open = text.lastIndexOf(QLatin1Char('('));
+    if (open > 0 && text.endsWith(QLatin1Char(')'))) {
+        const QString base = text.left(open);
+        const QString inner = text.mid(open + 1, text.size() - open - 2);
+        const QString lowerBase = base.toLower();
+        const QString lowerInner = inner.toLower();
+        const bool baseIsObject = lowerBase.contains(QLatin1String(".o"))
+                || lowerBase.contains(QLatin1String(".obj"));
+        const bool innerIsObject = lowerInner.contains(QLatin1String(".o"))
+                || lowerInner.contains(QLatin1String(".obj"));
+        if (baseIsObject && !innerIsObject)
+            text = base;
+    }
+    return text;
 }
 
 QString baseName(const QString &path)
@@ -283,6 +305,124 @@ bool parseMap(const QByteArray &data, MapInfo *out, QString *error)
         }
     }
 
+    // 3. Keil / armlink map：Execution Region 与 Memory Map of the image 的输入节行
+    {
+        static const QRegularExpression executionRegionPattern(
+                QStringLiteral(R"(^\s*Execution Region\s+(\S+)\s*\(([^)]*)\))"));
+        static const QRegularExpression originPattern(
+                QStringLiteral(R"((?:Exec base|Base)\s*:\s*(0[xX][0-9A-Fa-f]+))"));
+        static const QRegularExpression sizePattern(
+                QStringLiteral(R"(\bSize\s*:\s*(0[xX][0-9A-Fa-f]+))"));
+        static const QRegularExpression maxPattern(
+                QStringLiteral(R"(\bMax\s*:\s*(0[xX][0-9A-Fa-f]+))"));
+        static const QRegularExpression sectionPattern(QStringLiteral(
+                R"(^\s*(0[xX][0-9A-Fa-f]+)\s+(0[xX][0-9A-Fa-f]+)\s+(0[xX][0-9A-Fa-f]+)\s+(\S+)\s+(\S+)\s+(\d+)\s+(\*?)\s*(\S+)\s+(.+?)\s*$)"));
+
+        for (const QString &rawLine : lines) {
+            QString line = rawLine;
+            if (line.endsWith(QLatin1Char('\r')))
+                line.chop(1);
+
+            const QRegularExpressionMatch regionMatch = executionRegionPattern.match(line);
+            if (regionMatch.hasMatch()) {
+                const QString inside = regionMatch.captured(2);
+                const QRegularExpressionMatch originMatch = originPattern.match(inside);
+                const QRegularExpressionMatch sizeMatch = sizePattern.match(inside);
+                const QRegularExpressionMatch maxMatch = maxPattern.match(inside);
+                quint64 origin = 0;
+                quint64 size = 0;
+                quint64 maxSize = 0;
+                if (originMatch.hasMatch() && parseUInt(originMatch.captured(1), &origin)
+                    && parseUInt(sizeMatch.hasMatch() ? sizeMatch.captured(1) : QString(), &size)) {
+                    if (maxMatch.hasMatch())
+                        parseUInt(maxMatch.captured(1), &maxSize);
+                    // Max 是 scatter 文件里区域的上限；没有或为 0xffffffff 时退回已用大小
+                    quint64 length = 0;
+                    if (maxSize > 0 && maxSize < 0xFFFFFFFFull)
+                        length = maxSize;
+                    else
+                        length = size;
+                    if (length > 0 && origin <= 0xFFFFFFFFull && length <= 0xFFFFFFFFull) {
+                        MemoryRegionConfig region;
+                        region.name = regionMatch.captured(1);
+                        region.origin = quint32(origin);
+                        region.length = quint32(length);
+                        info.regions.append(region);
+                    }
+                }
+                continue;
+            }
+
+            const QRegularExpressionMatch sectionMatch = sectionPattern.match(line);
+            if (!sectionMatch.hasMatch())
+                continue;
+            quint64 address = 0;
+            quint64 size = 0;
+            if (!parseUInt(sectionMatch.captured(1), &address)
+                || !parseUInt(sectionMatch.captured(3), &size)
+                || address > 0xFFFFFFFFull || size == 0 || size > 0xFFFFFFFFull) {
+                continue;
+            }
+            const QString object = normalizeMapObject(cleanObjectField(sectionMatch.captured(9)));
+            if (object.isEmpty() || !looksLikeObjectFile(object))
+                continue;
+            InputSection input;
+            input.name = sectionMatch.captured(8);
+            input.address = quint32(address);
+            input.size = quint32(size);
+            input.object = object;
+            info.inputSections.append(input);
+        }
+    }
+
+    // 4. Keil Image Symbol Table：无 ELF 符号表时可用，也能给边界符号补目标文件归属
+    {
+        static const QRegularExpression symbolRowPattern(QStringLiteral(
+                R"(^\s+(\S+)\s+(0[xX][0-9A-Fa-f]+)\s+(.+?)\s+(\d+|0[xX][0-9A-Fa-f]+)\s+(\S+)\s*$)"));
+        bool inSymbolTable = false;
+        for (const QString &rawLine : lines) {
+            QString line = rawLine;
+            if (line.endsWith(QLatin1Char('\r')))
+                line.chop(1);
+            const QString trimmed = line.trimmed();
+            if (trimmed.startsWith(QLatin1String("Image Symbol Table"))) {
+                inSymbolTable = true;
+                continue;
+            }
+            if (!inSymbolTable)
+                continue;
+            if (trimmed.startsWith(QLatin1String("Memory Map of the image"))
+                || trimmed.startsWith(QLatin1String("Image component sizes"))) {
+                inSymbolTable = false;
+                continue;
+            }
+            const QRegularExpressionMatch match = symbolRowPattern.match(line);
+            if (!match.hasMatch())
+                continue;
+            quint64 address = 0;
+            quint64 size = 0;
+            if (!parseUInt(match.captured(2), &address)
+                || !parseUInt(match.captured(4), &size)
+                || address > 0xFFFFFFFFull) {
+                continue;
+            }
+            const QString kind = match.captured(3);
+            if ((kind.contains(QLatin1String("Code")) || kind.contains(QLatin1String("Thumb")))
+                && (address & 1)) {
+                address &= ~quint64(1);
+            }
+            QString object = normalizeMapObject(cleanObjectField(match.captured(5)));
+            if (!object.isEmpty() && !looksLikeObjectFile(object))
+                object.clear();
+            MapSymbol symbol;
+            symbol.name = match.captured(1);
+            symbol.address = quint32(address);
+            symbol.size = size;
+            symbol.object = object;
+            info.symbols.append(symbol);
+        }
+    }
+
     if (out)
         *out = info;
     return true;
@@ -337,6 +477,20 @@ bool analyze(const QByteArray &elfData, const QByteArray &mapData, BuildAnalysis
         result.sections.append(build);
     }
 
+    // 没有 MAP（或 map 覆盖不到）时，用 DWARF 调试信息把符号归到源文件
+    DwarfSourceIndex sourceIndex;
+    bool sourceIndexLoaded = false;
+    auto resolveDwarfSource = [&elf, &sourceIndex, &sourceIndexLoaded](quint32 address) {
+        if (!sourceIndexLoaded) {
+            sourceIndex = parseDwarfSources(elf);
+            sourceIndexLoaded = true;
+        }
+        const QString variableFile = sourceIndex.variables.value(address);
+        if (!variableFile.isEmpty())
+            return variableFile;
+        return sourceIndex.fileForAddress(address);
+    };
+
     // ELF 符号表：符号所属节已知，按地址在 map 的输入节里找到目标文件
     for (const ElfSymbol &symbol : elf.symbols) {
         if (symbol.name.isEmpty() || symbol.name.startsWith(QLatin1Char('$')))
@@ -359,6 +513,7 @@ bool analyze(const QByteArray &elfData, const QByteArray &mapData, BuildAnalysis
             objectPath = input->object;
         else
             objectPath = mapObjectForSymbol(map, symbol.name, address);
+        const QString sourceFile = objectPath.isEmpty() ? resolveDwarfSource(address) : QString();
 
         BuildSymbol item;
         item.name = symbol.name;
@@ -368,6 +523,8 @@ bool analyze(const QByteArray &elfData, const QByteArray &mapData, BuildAnalysis
         item.section = result.sections.at(buildSectionIndex).name;
         item.objectPath = objectPath;
         item.file = displayFileName(objectPath);
+        if (item.file.isEmpty())
+            item.file = sourceFile;
         item.type = symbol.type;
         item.binding = symbol.binding;
         const int symbolIndex = result.symbols.size();
@@ -397,13 +554,18 @@ bool analyze(const QByteArray &elfData, const QByteArray &mapData, BuildAnalysis
                     objectPath = input->object;
                 }
             }
+            const QString sourceFile =
+                    objectPath.isEmpty() ? resolveDwarfSource(mapSymbol.address) : QString();
             BuildSymbol item;
             item.name = mapSymbol.name;
             item.address = mapSymbol.address;
+            item.size = mapSymbol.size;
             item.kind = result.sections.at(sectionIndex).kind;
             item.section = result.sections.at(sectionIndex).name;
             item.objectPath = objectPath;
             item.file = displayFileName(objectPath);
+            if (item.file.isEmpty())
+                item.file = sourceFile;
             const int symbolIndex = result.symbols.size();
             result.symbols.append(item);
             result.sections[sectionIndex].symbolIndices.append(symbolIndex);
@@ -500,7 +662,7 @@ bool analyze(const QByteArray &elfData, const QByteArray &mapData, BuildAnalysis
     QHash<QString, int> fileIndexByPath;
     for (int symbolIndex = 0; symbolIndex < result.symbols.size(); ++symbolIndex) {
         const BuildSymbol &symbol = result.symbols.at(symbolIndex);
-        const QString key = symbol.objectPath;
+        const QString key = symbol.objectPath.isEmpty() ? symbol.file : symbol.objectPath;
         int fileIndex = fileIndexByPath.value(key, -1);
         if (fileIndex < 0) {
             FileSummary summary;

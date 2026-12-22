@@ -25,8 +25,8 @@ applyTo: "**"
 | `unpack/` | 解包：`csvparser` 文本 CSV 行；`protocolparser` 二进制帧定义、切帧、校验、位分组与组包；`unpackconfig` 配置模型与 JSON；`UnpackPanel` 面板与曲线同步；`UnpackRowList` 行列表控件；`protocol*`/`*dialog` 编辑对话框 |
 | `pack/` | 组包发送：`PackConfig`/`PackFormat`/`PackRow` 配置模型与 JSON；`PackPanel` 发送列表、格式管理、连续发送与结束符 |
 | `highlight/` | 接收日志高亮规则模型与编辑对话框 |
-| `flash/` | ARM Flash：`armflashpanel` 界面；`armdebugpanel` 在线变量监视界面；`armdebugselectdialog` 符号选择弹窗；`armdebug` 符号取值/格式化与监视线程；`dwarf` DWARF 变量类型解析；`firmwareimage`、`elf32`、`flmfile` 固件/算法/符号解析；`probe`、`gdbremoteprobe`、`probeserver` GDB 远程协议与探针；`flashalgo` 算法执行；`flashworker` 后台线程 |
-| `analyzer/` | ARM Memory Analyzer：`buildanalysis` 解析 ELF（复用 `flash/elf32`）与 GNU ld MAP，生成内存区域/节/符号和按目标文件的 text/data/bss 汇总；`armmemoryanalyzerpanel` 界面，提供 Memory Layout 与 By File 两种视图及表头排序 |
+| `flash/` | ARM Flash：`armflashpanel` 界面；`armdebugpanel` 在线变量监视界面；`armdebugselectdialog` 符号选择弹窗；`armdebug` 符号取值/格式化与监视线程；`dwarf` DWARF 变量类型与源文件行号解析；`firmwareimage`、`elf32`、`flmfile` 固件/算法/符号解析；`probe`、`gdbremoteprobe`、`probeserver` GDB 远程协议与探针；`flashalgo` 算法执行；`flashworker` 后台线程 |
+| `analyzer/` | ARM Memory Analyzer：`buildanalysis` 解析 ELF（复用 `flash/elf32`）与 GNU ld / Keil armlink MAP，生成内存区域/节/符号和按目标文件的 text/data/bss 汇总；`armmemoryanalyzerpanel` 界面，提供 Memory Layout 与 By File 两种视图及表头排序 |
 | `common/` | 共享基础设施：`plotprotocol` 帧编解码与拆帧；`plotendpoints` 端点清单 JSON；`plotpaths` 可执行文件与数据目录；`jsonstore` 统一 JSON 读写与设置导入导出；`translation` 界面语言；`dialog` 独立顶层对话框基类（拖动/缩放不影响主界面）；`jlinkdevicelist` / `jlinkpaths` J-Link 支持 |
 | `plot/server/` | 主程序侧：`PlotServer` 管理每条管道的服务端、系列、热数据与重连补发；`PlotLauncher` 拉起和回收 `rts-plot` 进程 |
 | `plot/viewer/` | 曲线查看器：`PlotClient` 连接与协议处理；`SampleTable` 采样存储；`PlotCanvas` 绘图；`PlotWindow` 窗口与侧栏；`EndpointDialog` 手动选择端点 |
@@ -108,11 +108,19 @@ applyTo: "**"
 - `BuildAnalysis::analyze()` 复用 `Elf32` 解析 ELF 的节表和符号表，过滤非 `SHF_ALLOC` 节、
   `STT_SECTION`/`STT_FILE` 与 ARM `$` 映射符号，并按节属性划分 Text/Data/BSS
   （不可写节归 Text，可写 NOBITS 归 BSS，其余可写节归 Data）；Thumb 函数符号地址会清除 bit0。
-- `BuildAnalysis::parseMap()` 解析 GNU ld map 的 `Memory Configuration`（区域名、起始、长度、属性）、
-  输入节到目标文件的范围映射（含换行写法的长节名与 `(size before relaxing)` 后缀）以及符号行。
+- `BuildAnalysis::parseMap()` 同时支持两种常见链接器 MAP：
+  - GNU ld：`Memory Configuration`（区域名、起始、长度、属性）、输入节到目标文件的范围映射
+    （含换行写法的长节名与 `(size before relaxing)` 后缀）以及符号行；
+  - Keil / armlink：`Memory Map of the image` 中的 `Execution Region` 与输入节行
+    （含 `Exec Addr / Load Addr / Size / Type / Attr / Idx / E / Section Name / Object` 列），
+    以及 `Image Symbol Table` 的符号行（带大小与 `Object(Section)`，会去掉节名后缀）。
   没有 MAP 或没有内存配置时根据 ELF 节范围推断 `FLASH`/`RAM` 区域；map 覆盖不到的节归入 `Other`。
-- 符号按地址落入的 map 输入节归属目标文件；ELF 无符号表时回退使用 map 符号行（大小未知）。
+- 符号按地址落入的 map 输入节归属目标文件；map 未提供归属时，回退用 `dwarf` 解析
+  `.debug_line` 行号表（代码地址）与 `.debug_info` 变量地址/`DW_AT_decl_file`（数据/BSS）
+  归属到源文件，因此没有 MAP 的调试版 AXF/ELF 也能按源文件统计。
+  ELF 无符号表时回退使用 map 符号行（大小未知，Keil MAP 会带大小）。
   按文件汇总的 Text/Data/BSS 按符号大小累加，未知归属的文件显示为 `(unknown)`。
+  没有 MAP 或 MAP 无内存配置时，推断区域的长度取已用范围（显示为 100% 使用），不代表真实容量。
 - 视图一 **Memory Layout** 是 `区域 → 节 → 符号` 三层树，区域行显示使用率进度条与
   Size/Used/Free，符号行可勾选并在状态栏汇总数量和大小；视图二 **By File** 按目标文件
   显示 Text/Data/BSS，展开可看该文件下的符号。两个视图都支持点击表头排序，`By File`
