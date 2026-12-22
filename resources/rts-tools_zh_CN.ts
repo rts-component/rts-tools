@@ -2323,6 +2323,31 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
 <context>
     <name>SerialPanel</name>
     <message>
+        <location filename="../app/serialpanel.ui" line="276"/>
+        <source>Serial</source>
+        <translation>串口</translation>
+    </message>
+    <message>
+        <location filename="../app/serialpanel.ui" line="1024"/>
+        <source>Help</source>
+        <translation>帮助</translation>
+    </message>
+    <message>
+        <location filename="../app/serialpanel.ui" line="1046"/>
+        <source>Application tools</source>
+        <translation>应用工具</translation>
+    </message>
+    <message>
+        <location filename="../app/serialpanel.ui" line="1048"/>
+        <source>Updates</source>
+        <translation>更新</translation>
+    </message>
+    <message>
+        <location filename="../app/serialpanel.ui" line="1073"/>
+        <source>Language</source>
+        <translation>语言</translation>
+    </message>
+    <message>
         <location filename="../app/serialpanel.cpp" line="488"/>
         <source>New version %1 available, click to update</source>
         <translation>发现新版本 %1，点击升级</translation>

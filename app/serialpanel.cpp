@@ -76,6 +76,11 @@ QString rttFilePath()
     return JsonStore::settingsPath(QStringLiteral("rtt.json"));
 }
 
+QString serialSettingsFilePath()
+{
+    return JsonStore::settingsPath(QStringLiteral("serial.json"));
+}
+
 // 发送区的可保存状态（Hex 发送 / 结束符 / 待发送内容）与其它设置一样放在数据目录的 settings 下
 QString sendPanelFilePath()
 {
@@ -152,6 +157,24 @@ SerialPanel::SerialPanel(QWidget *parent)
                                     "1500000", "2000000"});
     ui->baudRateComboBox->setCurrentText(QStringLiteral("115200"));
     ui->baudRateComboBox->setEditable(true);
+    const int savedBaudRate = JsonStore::read(serialSettingsFilePath())
+                                      .object()
+                                      .value(QLatin1String("baudRate"))
+                                      .toInt();
+    if (savedBaudRate > 0)
+        ui->baudRateComboBox->setCurrentText(QString::number(savedBaudRate));
+    connect(ui->baudRateComboBox, &QComboBox::currentTextChanged, this,
+            [this](const QString &text) {
+                bool ok = false;
+                const int baudRate = text.trimmed().toInt(&ok);
+                if (!ok || baudRate <= 0)
+                    return;
+
+                QJsonObject settings = JsonStore::read(serialSettingsFilePath()).object();
+                settings.insert(QLatin1String("baudRate"), baudRate);
+                JsonStore::write(serialSettingsFilePath(), QJsonDocument(settings),
+                                 "serial settings");
+            });
 
     m_flushTimer = new QTimer(this);
     m_flushTimer->setSingleShot(true);
@@ -307,7 +330,7 @@ void SerialPanel::setupLanguageButton()
     globe.fill(Qt::transparent);
     QPainter painter(&globe);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(QPen(Qt::white, 1.6));
+    painter.setPen(QPen(QColor(QStringLiteral("#505259")), 1.6));
     painter.drawEllipse(QRectF(3, 3, 18, 18));
     painter.drawEllipse(QRectF(8, 3, 8, 18));
     painter.drawLine(QPointF(3.5, 12), QPointF(20.5, 12));
@@ -345,7 +368,7 @@ void SerialPanel::setupSettingsButton()
     icon.fill(Qt::transparent);
     QPainter painter(&icon);
     painter.setRenderHint(QPainter::Antialiasing);
-    QPen pen(Qt::white, 1.8);
+    QPen pen(QColor(QStringLiteral("#505259")), 1.8);
     pen.setCapStyle(Qt::RoundCap);
     pen.setJoinStyle(Qt::RoundJoin);
     painter.setPen(pen);
@@ -407,7 +430,7 @@ void SerialPanel::setupAboutButton()
     icon.fill(Qt::transparent);
     QPainter painter(&icon);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(QPen(Qt::white, 1.6));
+    painter.setPen(QPen(QColor(QStringLiteral("#505259")), 1.6));
     painter.drawEllipse(QRectF(3, 3, 18, 18));
     painter.drawPoint(QPointF(12, 7.5));
     painter.drawLine(QPointF(12, 11), QPointF(12, 17));
@@ -470,7 +493,8 @@ void SerialPanel::updateUpdateButton()
     icon.fill(Qt::transparent);
     QPainter painter(&icon);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setPen(QPen(Qt::white, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter.setPen(QPen(QColor(QStringLiteral("#505259")), 1.6, Qt::SolidLine, Qt::RoundCap,
+                        Qt::RoundJoin));
     painter.drawEllipse(QRectF(3, 3, 18, 18));
     painter.drawLine(QPointF(12, 17), QPointF(12, 8));
     painter.drawLine(QPointF(8.5, 11.5), QPointF(12, 8));
