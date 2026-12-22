@@ -9,11 +9,13 @@
 `rts-tools` 是基于 C++17 与 Qt 6 的串口调试与曲线查看工具集，构建出两个可执行文件：
 
 - `rts-tools`：串口 / RTT 收发、接收日志与高亮、文本 CSV 与二进制协议解包、组包发送、
-  ARM Flash 烧录、曲线数据出口。
+  ARM Flash 烧录、ARM Debug 在线变量监视、ARM Memory Analyzer（ELF + MAP 内存占用分析）、
+  曲线数据出口。
 - `rts-plot`：独立进程的曲线查看器。解包面板中的每一行对应一个独立图表进程，
   通过本地管道接收采样数据，单个图表崩溃不影响主程序。
 
-公共代码拆成静态库 `rts-common` 与非界面烧录库 `rts-flash`，单元测试在 `tests/`。
+公共代码拆成静态库 `rts-common` 与非界面逻辑库 `rts-flash`（烧录、调试监视与构建分析），
+单元测试在 `tests/`。
 
 ## 常用命令
 

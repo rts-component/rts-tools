@@ -1035,6 +1035,11 @@ QGroupBox#statusBar QLabel {
        <string>ARM Debug</string>
       </attribute>
      </widget>
+     <widget class="ArmMemoryAnalyzerPanel" name="armMemoryAnalyzerPanel">
+      <attribute name="title">
+       <string>ARM Memory Analyzer</string>
+      </attribute>
+     </widget>
      <widget class="QWidget" name="helpPage">
       <attribute name="title">
        <string>Help</string>
@@ -1202,6 +1207,11 @@ QGroupBox#statusBar QLabel {
    <class>ArmDebugPanel</class>
    <extends>QWidget</extends>
    <header>flash/armdebugpanel.h</header>
+  </customwidget>
+  <customwidget>
+   <class>ArmMemoryAnalyzerPanel</class>
+   <extends>QWidget</extends>
+   <header>analyzer/armmemoryanalyzerpanel.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

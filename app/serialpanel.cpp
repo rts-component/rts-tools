@@ -320,6 +320,7 @@ void SerialPanel::changeEvent(QEvent *event)
         ui->packPanel->retranslateUi();
         ui->armFlashPanel->retranslateUi();
         ui->armDebugPanel->retranslateUi();
+        ui->armMemoryAnalyzerPanel->retranslateUi();
     }
     QWidget::changeEvent(event);
 }

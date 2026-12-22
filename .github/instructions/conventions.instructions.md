@@ -17,8 +17,8 @@ applyTo: "**"
 
 - 纯逻辑（解析、校验、编解码、配置模型、协议执行）与 Qt Widgets 分离，放入
   `rts-common`、`rts-flash` 或独立无界面类，便于 Qt Test 直接链接。
-- UI 类（`SerialPanel`、`UnpackPanel`、`PackPanel`、`ArmFlashPanel`、`PlotWindow` 等）
-  只负责输入校验、状态展示和调度。
+- UI 类（`SerialPanel`、`UnpackPanel`、`PackPanel`、`ArmFlashPanel`、`ArmDebugPanel`、
+  `ArmMemoryAnalyzerPanel`、`PlotWindow` 等）只负责输入校验、状态展示和调度。
 - 共用能力优先放入 `common/`，不要在 `app/` 与 `plot/` 中重复实现。
 
 ## 错误处理与提示

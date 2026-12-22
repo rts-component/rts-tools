@@ -9,12 +9,13 @@ applyTo: "**"
 仓库包含两个可执行文件和两个静态库：
 
 - `rts-tools`：主程序，负责串口 / RTT 收发、日志与高亮、解包与组包、ARM Flash 烧录、
-  ARM Debug 在线变量监视，并把勾选曲线的采样点通过本地管道送出。
+  ARM Debug 在线变量监视、ARM Memory Analyzer 构建内存分析，并把勾选曲线的采样点通过本地管道送出。
 - `rts-plot`：独立曲线查看器进程。解包面板的每一行（组）对应一个 `rts-plot` 进程，
   进程隔离使单个图表崩溃不影响串口接收、日志和解包。
 - `rts-common`（静态库）：两个可执行文件共用的管道协议、端点清单、JSON 存储、路径、
   翻译、J-Link 设备列表与路径查找。
-- `rts-flash`（静态库）：ARM Flash 烧录与 ARM Debug 在线监视的非界面逻辑，便于单元测试直接链接。
+- `rts-flash`（静态库）：ARM Flash 烧录、ARM Debug 在线监视与 ARM Memory Analyzer 的非界面逻辑，
+  便于单元测试直接链接。
 
 ## 目录与模块
 
@@ -25,6 +26,7 @@ applyTo: "**"
 | `pack/` | 组包发送：`PackConfig`/`PackFormat`/`PackRow` 配置模型与 JSON；`PackPanel` 发送列表、格式管理、连续发送与结束符 |
 | `highlight/` | 接收日志高亮规则模型与编辑对话框 |
 | `flash/` | ARM Flash：`armflashpanel` 界面；`armdebugpanel` 在线变量监视界面；`armdebugselectdialog` 符号选择弹窗；`armdebug` 符号取值/格式化与监视线程；`dwarf` DWARF 变量类型解析；`firmwareimage`、`elf32`、`flmfile` 固件/算法/符号解析；`probe`、`gdbremoteprobe`、`probeserver` GDB 远程协议与探针；`flashalgo` 算法执行；`flashworker` 后台线程 |
+| `analyzer/` | ARM Memory Analyzer：`buildanalysis` 解析 ELF（复用 `flash/elf32`）与 GNU ld MAP，生成内存区域/节/符号和按目标文件的 text/data/bss 汇总；`armmemoryanalyzerpanel` 界面，提供 Memory Layout 与 By File 两种视图及表头排序 |
 | `common/` | 共享基础设施：`plotprotocol` 帧编解码与拆帧；`plotendpoints` 端点清单 JSON；`plotpaths` 可执行文件与数据目录；`jsonstore` 统一 JSON 读写与设置导入导出；`translation` 界面语言；`dialog` 独立顶层对话框基类（拖动/缩放不影响主界面）；`jlinkdevicelist` / `jlinkpaths` J-Link 支持 |
 | `plot/server/` | 主程序侧：`PlotServer` 管理每条管道的服务端、系列、热数据与重连补发；`PlotLauncher` 拉起和回收 `rts-plot` 进程 |
 | `plot/viewer/` | 曲线查看器：`PlotClient` 连接与协议处理；`SampleTable` 采样存储；`PlotCanvas` 绘图；`PlotWindow` 窗口与侧栏；`EndpointDialog` 手动选择端点 |
@@ -98,6 +100,23 @@ applyTo: "**"
 - 数值格式（十进制/二进制/十六进制）且类型为标量/枚举、不超过 8 字节的符号可勾选曲线，
   采样点写入共享的 `PlotServer` 的 `armdebug` 分组，由 `rts-plot` 绘制。配置保存在
   `<数据目录>/settings/arm_debug.json`。没有 DWARF 调试信息时退回按符号大小判断。
+
+### ARM Memory Analyzer
+
+- `ArmMemoryAnalyzerPanel` 接收 ELF 与 MAP 文件路径，配置保存在
+  `<数据目录>/settings/arm_memory_analyzer.json`。
+- `BuildAnalysis::analyze()` 复用 `Elf32` 解析 ELF 的节表和符号表，过滤非 `SHF_ALLOC` 节、
+  `STT_SECTION`/`STT_FILE` 与 ARM `$` 映射符号，并按节属性划分 Text/Data/BSS
+  （不可写节归 Text，可写 NOBITS 归 BSS，其余可写节归 Data）；Thumb 函数符号地址会清除 bit0。
+- `BuildAnalysis::parseMap()` 解析 GNU ld map 的 `Memory Configuration`（区域名、起始、长度、属性）、
+  输入节到目标文件的范围映射（含换行写法的长节名与 `(size before relaxing)` 后缀）以及符号行。
+  没有 MAP 或没有内存配置时根据 ELF 节范围推断 `FLASH`/`RAM` 区域；map 覆盖不到的节归入 `Other`。
+- 符号按地址落入的 map 输入节归属目标文件；ELF 无符号表时回退使用 map 符号行（大小未知）。
+  按文件汇总的 Text/Data/BSS 按符号大小累加，未知归属的文件显示为 `(unknown)`。
+- 视图一 **Memory Layout** 是 `区域 → 节 → 符号` 三层树，区域行显示使用率进度条与
+  Size/Used/Free，符号行可勾选并在状态栏汇总数量和大小；视图二 **By File** 按目标文件
+  显示 Text/Data/BSS，展开可看该文件下的符号。两个视图都支持点击表头排序，`By File`
+  默认按文件名升序，按 Text/Data/BSS 列可排序。
 
 ## 未参与构建的目录
 

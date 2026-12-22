@@ -65,6 +65,8 @@ add_library(rts-flash STATIC
     flash/flashalgo.h
     flash/flashworker.cpp
     flash/flashworker.h
+    analyzer/buildanalysis.cpp
+    analyzer/buildanalysis.h
 )
 target_include_directories(rts-flash PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(rts-flash PUBLIC Qt::Core Qt::Network rts-common)
@@ -119,6 +121,8 @@ qt_add_executable(rts-tools
     flash/armdebugpanel.h
     flash/armdebugselectdialog.cpp
     flash/armdebugselectdialog.h
+    analyzer/armmemoryanalyzerpanel.cpp
+    analyzer/armmemoryanalyzerpanel.h
     plot/server/plotserver.cpp
     plot/server/plotserver.h
     plot/server/plotlauncher.cpp

@@ -2551,6 +2551,11 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
         <translation>ARM 调试</translation>
     </message>
     <message>
+        <location filename="../app/serialpanel.ui" line="1038"/>
+        <source>ARM Memory Analyzer</source>
+        <translation>ARM Memory Analyzer</translation>
+    </message>
+    <message>
         <location filename="../app/serialpanel.ui" line="738"/>
         <source>Type data to send</source>
         <translation>输入要发送的数据</translation>
@@ -3250,6 +3255,156 @@ Hex mode accepts 0-9 and A-F only, e.g. 01 0A FF.</source>
         <location filename="../plot/viewer/main_plot.cpp" line="88"/>
         <source>No group #%1 in %2</source>
         <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>ArmMemoryAnalyzerPanel</name>
+    <message>
+        <source>Select an ELF and MAP file to analyze</source>
+        <translation>请选择 ELF 和 MAP 文件进行分析</translation>
+    </message>
+    <message>
+        <source>ELF file</source>
+        <translation>ELF 文件</translation>
+    </message>
+    <message>
+        <source>Path to .elf / .axf with symbols</source>
+        <translation>带符号表的 .elf / .axf 文件路径</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>浏览...</translation>
+    </message>
+    <message>
+        <source>MAP file</source>
+        <translation>MAP 文件</translation>
+    </message>
+    <message>
+        <source>Path to linker .map file</source>
+        <translation>链接器 .map 文件路径</translation>
+    </message>
+    <message>
+        <source>Analyze</source>
+        <translation>分析</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>视图</translation>
+    </message>
+    <message>
+        <source>Memory Layout</source>
+        <translation>内存布局</translation>
+    </message>
+    <message>
+        <source>By File</source>
+        <translation>按文件</translation>
+    </message>
+    <message>
+        <source>Sel</source>
+        <translation>选择</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名称</translation>
+    </message>
+    <message>
+        <source>Address</source>
+        <translation>地址</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>大小</translation>
+    </message>
+    <message>
+        <source>Used</source>
+        <translation>已用</translation>
+    </message>
+    <message>
+        <source>Free</source>
+        <translation>剩余</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>文件</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>文本</translation>
+    </message>
+    <message>
+        <source>Data</source>
+        <translation>数据</translation>
+    </message>
+    <message>
+        <source>BSS</source>
+        <translation>BSS</translation>
+    </message>
+    <message>
+        <source>Select ELF file</source>
+        <translation>选择 ELF 文件</translation>
+    </message>
+    <message>
+        <source>ELF / AXF (*.elf *.axf *.out *.ELF *.AXF);;All files (*)</source>
+        <translation>ELF / AXF (*.elf *.axf *.out *.ELF *.AXF);;所有文件 (*)</translation>
+    </message>
+    <message>
+        <source>Select MAP file</source>
+        <translation>选择 MAP 文件</translation>
+    </message>
+    <message>
+        <source>MAP files (*.map *.MAP);;All files (*)</source>
+        <translation>MAP 文件 (*.map *.MAP);;所有文件 (*)</translation>
+    </message>
+    <message>
+        <source>ARM Memory Analyzer</source>
+        <translation>ARM Memory Analyzer</translation>
+    </message>
+    <message>
+        <source>Select an ELF or AXF file</source>
+        <translation>请选择一个 ELF 或 AXF 文件</translation>
+    </message>
+    <message>
+        <source>Cannot open %1: %2</source>
+        <translation>无法打开 %1：%2</translation>
+    </message>
+    <message>
+        <source>Loaded %1 symbols, %2 sections, %3 files</source>
+        <translation>已加载 %1 个符号，%2 个节，%3 个文件</translation>
+    </message>
+    <message>
+        <source>Attributes: %1</source>
+        <translation>属性：%1</translation>
+    </message>
+    <message>
+        <source>%1\nSection: %2\nFile: %3\nAddress: %4</source>
+        <translation>%1\n节：%2\n文件：%3\n地址：%4</translation>
+    </message>
+    <message>
+        <source>%1\nSection: %2\nAddress: %3</source>
+        <translation>%1\n节：%2\n地址：%3</translation>
+    </message>
+    <message>
+        <source>Selected: %1 symbols (%2)</source>
+        <translation>已选：%1 个符号（%2）</translation>
+    </message>
+    <message>
+        <source>(unknown)</source>
+        <translation>（未知）</translation>
+    </message>
+</context>
+<context>
+    <name>BuildAnalysis</name>
+    <message>
+        <source>ELF file is empty</source>
+        <translation>ELF 文件为空</translation>
+    </message>
+    <message>
+        <source>No map file loaded; memory regions were inferred from ELF sections</source>
+        <translation>未加载 MAP 文件，已根据 ELF 节推断内存区域</translation>
+    </message>
+    <message>
+        <source>No memory configuration found in map file; regions were inferred</source>
+        <translation>MAP 文件中未找到内存配置，已推断内存区域</translation>
     </message>
 </context>
 </TS>
