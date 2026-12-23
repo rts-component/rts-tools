@@ -110,11 +110,16 @@ applyTo: "**"
   （不可写节归 Text，可写 NOBITS 归 BSS，其余可写节归 Data）；Thumb 函数符号地址会清除 bit0。
 - `BuildAnalysis::parseMap()` 同时支持两种常见链接器 MAP：
   - GNU ld：`Memory Configuration`（区域名、起始、长度、属性）、输入节到目标文件的范围映射
-    （含换行写法的长节名与 `(size before relaxing)` 后缀）以及符号行；
+    （含换行写法的长节名与 `(size before relaxing)` 后缀）、输出节的 `load address`
+    以及符号行；
   - Keil / armlink：`Memory Map of the image` 中的 `Execution Region` 与输入节行
     （含 `Exec Addr / Load Addr / Size / Type / Attr / Idx / E / Section Name / Object` 列），
     以及 `Image Symbol Table` 的符号行（带大小与 `Object(Section)`，会去掉节名后缀）。
-  没有 MAP 或没有内存配置时根据 ELF 节范围推断 `FLASH`/`RAM` 区域；map 覆盖不到的节归入 `Other`。
+  有初始值的节（如 `.data`）从 ELF `PT_LOAD` 的 `p_paddr` 或 MAP 的加载地址得到 LMA：
+  执行地址仍计入 RAM 区域，初始值镜像大小同时计入 LMA 所在的 FLASH 区域，
+  并在 Memory Layout 中以同名节行显示其加载镜像。
+  没有 MAP 或没有内存配置时根据 ELF 节范围推断 `FLASH`/`RAM` 区域（含 `.data` 的加载镜像范围）；
+  map 覆盖不到的节归入 `Other`。
 - 符号按地址落入的 map 输入节归属目标文件；map 未提供归属时，回退用 `dwarf` 解析
   `.debug_line` 行号表（代码地址）与 `.debug_info` 变量地址/`DW_AT_decl_file`（数据/BSS）
   归属到源文件，因此没有 MAP 的调试版 AXF/ELF 也能按源文件统计。

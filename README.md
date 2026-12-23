@@ -9,6 +9,7 @@
   ARM Debug 在线变量监视（J-Link / DAPLink，加载 ELF/AXF 符号与 DWARF 类型，以树形
   展开结构体成员/数组元素/指针目标并按周期刷新变量值/画曲线）和 ARM Memory Analyzer
   （加载 ELF/AXF 与 GNU ld / Keil armlink MAP，按内存布局查看 FLASH/RAM 使用率、
+  含 `.data` 初始值镜像的 FLASH 占用、
   节与符号地址/大小，或按目标文件/源文件汇总 text/data/bss 占用，支持点击表头排序；
   没有 MAP 时可用 AXF/ELF 内的 DWARF 调试信息归属源文件，并从节范围推断内存区域）。
 - **`rts-plot`** — 曲线查看器。每个勾选的"组"由 `rts-tools` 拉起一个独立进程，通过本地

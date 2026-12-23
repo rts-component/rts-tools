@@ -428,6 +428,12 @@ void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
             setSortValue(sectionItem, LayoutUsed, 0.0);
             sectionItem->setText(LayoutFree, QString());
             setSortValue(sectionItem, LayoutFree, 0.0);
+            if (section.hasLoadAddress && section.loadAddress != section.address) {
+                sectionItem->setToolTip(
+                        LayoutName,
+                        tr("Initial values stored at %1")
+                                .arg(formatAddress(section.loadAddress)));
+            }
 
             for (int symbolIndex : section.symbolIndices) {
                 if (symbolIndex < 0 || symbolIndex >= m_analysis.symbols.size())
@@ -455,6 +461,29 @@ void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
                                 .arg(symbol.name, symbol.section, file,
                                      formatAddress(symbol.address)));
             }
+        }
+
+        // 有初始值的节（如 .data）执行在 RAM，但初始值镜像存放在 FLASH
+        for (int sectionIndex : region.loadSectionIndices) {
+            if (sectionIndex < 0 || sectionIndex >= m_analysis.sections.size())
+                continue;
+            const BuildAnalysis::BuildSection &section = m_analysis.sections.at(sectionIndex);
+            auto *sectionItem = new SortableTreeItem(regionItem);
+            sectionItem->setData(LayoutSelect, RowTypeRole, int(RowType::Section));
+            setSortValue(sectionItem, LayoutSelect, 0.0);
+            setTextValue(sectionItem, LayoutName, section.name);
+            sectionItem->setText(LayoutAddress, formatAddress(section.loadAddress));
+            setSortValue(sectionItem, LayoutAddress, double(section.loadAddress));
+            sectionItem->setText(LayoutSize, formatSize(section.size));
+            setSortValue(sectionItem, LayoutSize, double(section.size));
+            sectionItem->setText(LayoutUsed, QString());
+            setSortValue(sectionItem, LayoutUsed, 0.0);
+            sectionItem->setText(LayoutFree, QString());
+            setSortValue(sectionItem, LayoutFree, 0.0);
+            sectionItem->setToolTip(
+                    LayoutName,
+                    tr("Load image of %1 (executes at %2)")
+                            .arg(section.name, formatAddress(section.address)));
         }
     }
 

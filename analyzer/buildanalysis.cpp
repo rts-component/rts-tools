@@ -104,6 +104,8 @@ const InputSection *findInputSection(const QVector<InputSection> &sections, quin
 {
     const InputSection *best = nullptr;
     for (const InputSection &section : sections) {
+        if (section.object.isEmpty())
+            continue;
         if (address < section.address)
             continue;
         if (quint64(address) >= quint64(section.address) + quint64(section.size))
@@ -214,6 +216,8 @@ bool parseMap(const QByteArray &data, MapInfo *out, QString *error)
     {
         static const QRegularExpression inputSectionPattern(QStringLiteral(
                 R"(^\s+(\.[^\s]+|COMMON)\s+(0[xX][0-9A-Fa-f]+)\s+(0[xX][0-9A-Fa-f]+)\s+(.+?)\s*$)"));
+        static const QRegularExpression loadAddressPattern(QStringLiteral(
+                R"(^\s*(\.[^\s]+)\s+(0[xX][0-9A-Fa-f]+)\s+(0[xX][0-9A-Fa-f]+)\s+load address\s+(0[xX][0-9A-Fa-f]+)\s*$)"));
         static const QRegularExpression wrappedInputPattern(QStringLiteral(
                 R"(^\s+(0[xX][0-9A-Fa-f]+)\s+(0[xX][0-9A-Fa-f]+)\s+(.+?)\s*$)"));
         static const QRegularExpression pendingSectionPattern(
@@ -247,6 +251,28 @@ bool parseMap(const QByteArray &data, MapInfo *out, QString *error)
             if (line.endsWith(QLatin1Char('\r')))
                 line.chop(1);
             if (line.trimmed().isEmpty()) {
+                pendingSection.clear();
+                continue;
+            }
+
+            const QRegularExpressionMatch loadMatch = loadAddressPattern.match(line);
+            if (loadMatch.hasMatch()) {
+                quint64 address = 0;
+                quint64 size = 0;
+                quint64 loadAddress = 0;
+                if (parseUInt(loadMatch.captured(2), &address)
+                    && parseUInt(loadMatch.captured(3), &size)
+                    && parseUInt(loadMatch.captured(4), &loadAddress)
+                    && size > 0 && address <= 0xFFFFFFFFull && size <= 0xFFFFFFFFull
+                    && loadAddress <= 0xFFFFFFFFull) {
+                    InputSection section;
+                    section.name = loadMatch.captured(1);
+                    section.address = quint32(address);
+                    section.size = quint32(size);
+                    section.loadAddress = quint32(loadAddress);
+                    section.hasLoadAddress = true;
+                    info.inputSections.append(section);
+                }
                 pendingSection.clear();
                 continue;
             }
@@ -370,6 +396,12 @@ bool parseMap(const QByteArray &data, MapInfo *out, QString *error)
             input.name = sectionMatch.captured(8);
             input.address = quint32(address);
             input.size = quint32(size);
+            quint64 loadAddress = 0;
+            if (parseUInt(sectionMatch.captured(2), &loadAddress)
+                && loadAddress <= 0xFFFFFFFFull) {
+                input.loadAddress = quint32(loadAddress);
+                input.hasLoadAddress = true;
+            }
             input.object = object;
             info.inputSections.append(input);
         }
@@ -473,6 +505,43 @@ bool analyze(const QByteArray &elfData, const QByteArray &mapData, BuildAnalysis
         build.elfType = section.type;
         build.flags = section.flags;
         build.kind = classifySection(section);
+        if (section.type != ElfSection::kTypeNoBits) {
+            // 节文件内容位于某个 PT_LOAD 段中时，用 p_paddr + 段内偏移得到 LMA
+            for (const ElfSegment &segment : elf.segments) {
+                if (segment.type != ElfSegment::kTypeLoad || segment.fileSize == 0)
+                    continue;
+                const quint64 sectionStart = section.offset;
+                const quint64 sectionEnd = sectionStart + section.size;
+                const quint64 segmentStart = segment.offset;
+                const quint64 segmentEnd = segmentStart + segment.fileSize;
+                if (sectionStart < segmentStart || sectionEnd > segmentEnd)
+                    continue;
+                const quint64 loadAddress =
+                        quint64(segment.physicalAddress) + (sectionStart - segmentStart);
+                if (loadAddress <= 0xFFFFFFFFull) {
+                    build.loadAddress = quint32(loadAddress);
+                    build.hasLoadAddress = true;
+                }
+                if (build.hasLoadAddress)
+                    break;
+            }
+            // 没有可用的 ELF 程序头时，使用 MAP 中记录的加载地址（GNU/Keil）
+            if (!build.hasLoadAddress) {
+                const InputSection *bestLoad = nullptr;
+                for (const InputSection &input : map.inputSections) {
+                    if (!input.hasLoadAddress || build.address < input.address)
+                        continue;
+                    if (quint64(build.address) >= quint64(input.address) + input.size)
+                        continue;
+                    if (!bestLoad || input.size < bestLoad->size)
+                        bestLoad = &input;
+                }
+                if (bestLoad) {
+                    build.loadAddress = bestLoad->loadAddress;
+                    build.hasLoadAddress = true;
+                }
+            }
+        }
         elfSectionToBuild[i] = result.sections.size();
         result.sections.append(build);
     }
@@ -574,19 +643,38 @@ bool analyze(const QByteArray &elfData, const QByteArray &mapData, BuildAnalysis
 
     // 内存区域：优先用 map 的 Memory Configuration，否则从 ELF 节范围推断
     if (map.regions.isEmpty()) {
-        auto appendInferred = [&result](const QString &name, bool textRegion) {
-            bool found = false;
-            quint32 origin = 0;
-            quint64 end = 0;
-            for (const BuildSection &section : result.sections) {
-                const bool isText = section.kind == SymbolKind::Text;
-                if (isText != textRegion)
-                    continue;
-                if (!found || section.address < origin)
-                    origin = section.address;
-                end = qMax(end, quint64(section.address) + section.size);
-                found = true;
-            }
+        bool flashFound = false;
+        bool ramFound = false;
+        quint32 flashOrigin = 0;
+        quint32 ramOrigin = 0;
+        quint64 flashEnd = 0;
+        quint64 ramEnd = 0;
+        auto includeRange = [](bool *found, quint32 *origin, quint64 *end, quint32 address,
+                               quint64 size) {
+            if (!*found || address < *origin)
+                *origin = address;
+            *end = qMax(*end, quint64(address) + size);
+            *found = true;
+        };
+        for (const BuildSection &section : result.sections) {
+            if (section.kind == SymbolKind::Text)
+                includeRange(&flashFound, &flashOrigin, &flashEnd, section.address, section.size);
+            else
+                includeRange(&ramFound, &ramOrigin, &ramEnd, section.address, section.size);
+        }
+        // .data 等有初始值的节虽然执行地址在 RAM，镜像仍占用 FLASH
+        for (const BuildSection &section : result.sections) {
+            if (!section.hasLoadAddress || section.elfType == ElfSection::kTypeNoBits)
+                continue;
+            if (section.loadAddress == section.address)
+                continue;
+            const quint64 loadAddress = section.loadAddress;
+            if (ramFound && loadAddress >= ramOrigin && loadAddress < ramEnd)
+                continue;
+            includeRange(&flashFound, &flashOrigin, &flashEnd, section.loadAddress, section.size);
+        }
+        auto appendInferred = [&result](const QString &name, bool found, quint32 origin,
+                                        quint64 end) {
             if (!found)
                 return;
             MemoryRegion region;
@@ -595,8 +683,8 @@ bool analyze(const QByteArray &elfData, const QByteArray &mapData, BuildAnalysis
             region.length = end > origin ? end - origin : 0;
             result.regions.append(region);
         };
-        appendInferred(QStringLiteral("FLASH"), true);
-        appendInferred(QStringLiteral("RAM"), false);
+        appendInferred(QStringLiteral("FLASH"), flashFound, flashOrigin, flashEnd);
+        appendInferred(QStringLiteral("RAM"), ramFound, ramOrigin, ramEnd);
     } else {
         for (const MemoryRegionConfig &config : map.regions) {
             MemoryRegion region;
@@ -608,6 +696,7 @@ bool analyze(const QByteArray &elfData, const QByteArray &mapData, BuildAnalysis
         }
     }
 
+    QVector<int> sectionRegionIndices(result.sections.size(), -1);
     QVector<int> unassignedSections;
     for (int sectionIndex = 0; sectionIndex < result.sections.size(); ++sectionIndex) {
         BuildSection &section = result.sections[sectionIndex];
@@ -630,6 +719,7 @@ bool analyze(const QByteArray &elfData, const QByteArray &mapData, BuildAnalysis
         section.region = region.name;
         region.sectionIndices.append(sectionIndex);
         region.used += section.size;
+        sectionRegionIndices[sectionIndex] = regionIndex;
     }
 
     // map 区域覆盖不到的节放到 Other，避免直接丢掉
@@ -655,7 +745,35 @@ bool analyze(const QByteArray &elfData, const QByteArray &mapData, BuildAnalysis
             section.region = other.name;
             result.regions[otherIndex].sectionIndices.append(sectionIndex);
             result.regions[otherIndex].used += section.size;
+            sectionRegionIndices[sectionIndex] = otherIndex;
         }
+    }
+
+    // 有初始值的节（如 .data）的加载地址落在另一个区域时，把镜像大小计入那个区域
+    for (int sectionIndex = 0; sectionIndex < result.sections.size(); ++sectionIndex) {
+        const BuildSection &section = result.sections.at(sectionIndex);
+        if (!section.hasLoadAddress || section.elfType == ElfSection::kTypeNoBits)
+            continue;
+        if (section.loadAddress == section.address)
+            continue;
+        int loadRegionIndex = -1;
+        for (int i = 0; i < result.regions.size(); ++i) {
+            const MemoryRegion &region = result.regions.at(i);
+            if (region.length == 0)
+                continue;
+            if (quint64(section.loadAddress) >= region.origin
+                && quint64(section.loadAddress) < quint64(region.origin) + region.length) {
+                loadRegionIndex = i;
+                break;
+            }
+        }
+        if (loadRegionIndex < 0
+            || loadRegionIndex == sectionRegionIndices.at(sectionIndex)) {
+            continue;
+        }
+        MemoryRegion &loadRegion = result.regions[loadRegionIndex];
+        loadRegion.used += section.size;
+        loadRegion.loadSectionIndices.append(sectionIndex);
     }
 
     // 按目标文件汇总 text/data/bss

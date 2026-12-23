@@ -5,9 +5,9 @@
 
 namespace {
 
-QByteArray buildElf(bool withSymbols)
+QVector<ElfBuilder::Section> elfSections()
 {
-    QVector<ElfBuilder::Section> sections = {
+    return {
         {QStringLiteral(".vectors"), 1, 6, 0x08000000, QByteArray(0x10, '\0')},
         {QStringLiteral(".text"), 1, 6, 0x08000010, QByteArray(0x40, '\0')},
         {QStringLiteral(".rodata"), 1, 2, 0x08000050, QByteArray(0x10, '\0')},
@@ -15,20 +15,49 @@ QByteArray buildElf(bool withSymbols)
         {QStringLiteral(".bss"), 8, 3, 0x20000020, QByteArray(0x30, '\0')},
         {QStringLiteral(".debug_info"), 1, 0, 0, QByteArray(0x10, '\0')},
     };
-    QVector<ElfBuilder::Symbol> symbols;
-    if (withSymbols) {
-        symbols = {
-            {QStringLiteral("__Vectors"), 0x08000000, 1, 1, 1, 0x10},
-            {QStringLiteral("main"), 0x08000011, 2, 2, 1, 0x20}, // Thumb bit0
-            {QStringLiteral("helper"), 0x08000030, 2, 2, 1, 0x10},
-            {QStringLiteral("rodata_sym"), 0x08000050, 3, 1, 0, 0x10},
-            {QStringLiteral("g_var"), 0x20000000, 4, 1, 0, 0x20},
-            {QStringLiteral("bss_var"), 0x20000020, 5, 1, 0, 0x30},
-            {QStringLiteral("debug_sym"), 0x0, 6, 1, 0, 4},
-            {QStringLiteral("$t"), 0x08000010, 2, 0, 0, 0},
-        };
-    }
-    return ElfBuilder::build(sections, symbols, {});
+}
+
+QVector<ElfBuilder::Symbol> elfSymbols()
+{
+    return {
+        {QStringLiteral("__Vectors"), 0x08000000, 1, 1, 1, 0x10},
+        {QStringLiteral("main"), 0x08000011, 2, 2, 1, 0x20}, // Thumb bit0
+        {QStringLiteral("helper"), 0x08000030, 2, 2, 1, 0x10},
+        {QStringLiteral("rodata_sym"), 0x08000050, 3, 1, 0, 0x10},
+        {QStringLiteral("g_var"), 0x20000000, 4, 1, 0, 0x20},
+        {QStringLiteral("bss_var"), 0x20000020, 5, 1, 0, 0x30},
+        {QStringLiteral("debug_sym"), 0x0, 6, 1, 0, 4},
+        {QStringLiteral("$t"), 0x08000010, 2, 0, 0, 0},
+    };
+}
+
+QByteArray buildElf(bool withSymbols)
+{
+    return ElfBuilder::build(elfSections(), withSymbols ? elfSymbols()
+                                                        : QVector<ElfBuilder::Symbol>{},
+                             {});
+}
+
+// 让 PT_LOAD 的 p_offset 指向节数据，用来验证从 ELF 程序头提取 .data 的加载地址
+QByteArray buildElfWithLoadSegments()
+{
+    QVector<ElfBuilder::Segment> segments(2);
+    segments[0].virtualAddress = 0x08000000;
+    segments[0].physicalAddress = 0x08000000;
+    segments[1].virtualAddress = 0x20000000;
+    segments[1].physicalAddress = 0x08000060;
+    QByteArray elf = ElfBuilder::build(elfSections(), elfSymbols(), segments);
+
+    constexpr int phHeader = 52;
+    constexpr int sectionData = phHeader + 2 * 32;
+    constexpr int dataOffset = 0x10 + 0x40 + 0x10; // .vectors + .text + .rodata
+    ElfBuilder::set32(elf, phHeader + 4, sectionData);
+    ElfBuilder::set32(elf, phHeader + 16, 0x60);
+    ElfBuilder::set32(elf, phHeader + 20, 0x60);
+    ElfBuilder::set32(elf, phHeader + 32 + 4, sectionData + dataOffset);
+    ElfBuilder::set32(elf, phHeader + 32 + 16, 0x20);
+    ElfBuilder::set32(elf, phHeader + 32 + 20, 0x50);
+    return elf;
 }
 
 QByteArray sampleMap()
@@ -49,6 +78,7 @@ QByteArray sampleMap()
             "                0x08000010                main\n"
             " .text.helper   0x08000030       0x10 build/helpers.o\n"
             " .rodata.str    0x08000050       0x10 build/main.o\n"
+            ".data           0x20000000       0x20 load address 0x08000060\n"
             " .data          0x20000000       0x20 build/main.o\n"
             " .bss           0x20000020       0x30 build/helpers.o\n"
             " .text.long_section_name\n"
@@ -244,6 +274,7 @@ private slots:
     void fallsBackToMapSymbolsWhenElfStripped();
     void attributesFilesFromDwarfWithoutMap();
     void infersRegionsWithoutMap();
+    void infersLoadImageFromElfSegments();
 };
 
 void TestBuildAnalysis::parsesMemoryConfigurationAndInputSections()
@@ -261,9 +292,10 @@ void TestBuildAnalysis::parsesMemoryConfigurationAndInputSections()
     QCOMPARE(info.regions.at(1).name, QStringLiteral("RAM"));
     QCOMPARE(info.regions.at(1).length, quint32(0x4000));
 
-    // 6 个普通输入节 + 1 个换行写法的输入节；"(size before relaxing)" 要去掉
-    QCOMPARE(info.inputSections.size(), 7);
+    // 6 个普通输入节 + 1 个换行写法的输入节 + 1 个带 load address 的输出节
+    QCOMPARE(info.inputSections.size(), 8);
     bool foundWrapped = false;
+    bool foundLoadAddress = false;
     for (const BuildAnalysis::InputSection &section : info.inputSections) {
         if (section.object == QStringLiteral("build/wrapped.o")) {
             foundWrapped = true;
@@ -271,8 +303,16 @@ void TestBuildAnalysis::parsesMemoryConfigurationAndInputSections()
             QCOMPARE(section.address, quint32(0x08000060));
             QCOMPARE(section.size, quint32(0x08));
         }
+        if (section.name == QStringLiteral(".data") && section.object.isEmpty()) {
+            foundLoadAddress = true;
+            QCOMPARE(section.address, quint32(0x20000000));
+            QCOMPARE(section.size, quint32(0x20));
+            QVERIFY(section.hasLoadAddress);
+            QCOMPARE(section.loadAddress, quint32(0x08000060));
+        }
     }
     QVERIFY(foundWrapped);
+    QVERIFY(foundLoadAddress);
 
     bool foundMainSymbol = false;
     for (const BuildAnalysis::MapSymbol &symbol : info.symbols) {
@@ -313,13 +353,27 @@ void TestBuildAnalysis::analyzesElfAndMap()
 
     const BuildAnalysis::MemoryRegion *flash = findRegion(analysis, QStringLiteral("FLASH"));
     QVERIFY(flash);
-    QCOMPARE(flash->used, quint64(0x10 + 0x40 + 0x10));
+    // FLASH 还要存放 .data 的初始值镜像
+    QCOMPARE(flash->used, quint64(0x10 + 0x40 + 0x10 + 0x20));
     QCOMPARE(flash->sectionIndices.size(), 3);
+    QCOMPARE(flash->loadSectionIndices.size(), 1);
 
     const BuildAnalysis::MemoryRegion *ram = findRegion(analysis, QStringLiteral("RAM"));
     QVERIFY(ram);
     QCOMPARE(ram->used, quint64(0x20 + 0x30));
     QCOMPARE(ram->sectionIndices.size(), 2);
+    QCOMPARE(ram->loadSectionIndices.size(), 0);
+
+    bool foundDataSection = false;
+    for (const BuildAnalysis::BuildSection &section : analysis.sections) {
+        if (section.name != QStringLiteral(".data"))
+            continue;
+        foundDataSection = true;
+        QVERIFY(section.hasLoadAddress);
+        QCOMPARE(section.address, quint32(0x20000000));
+        QCOMPARE(section.loadAddress, quint32(0x08000060));
+    }
+    QVERIFY(foundDataSection);
 
     const BuildAnalysis::FileSummary *mainFile = findFile(analysis, QStringLiteral("main.o"));
     QVERIFY(mainFile);
@@ -360,6 +414,10 @@ void TestBuildAnalysis::parsesKeilMap()
     QCOMPARE(info.inputSections.at(1).size, quint32(0x20));
     QCOMPARE(info.inputSections.at(1).object, QStringLiteral("main.o"));
     QCOMPARE(info.inputSections.at(5).object, QStringLiteral("helpers.o"));
+    QVERIFY(info.inputSections.at(4).hasLoadAddress);
+    QCOMPARE(info.inputSections.at(4).loadAddress, quint32(0x08000060));
+    QVERIFY(info.inputSections.at(5).hasLoadAddress);
+    QCOMPARE(info.inputSections.at(5).loadAddress, quint32(0x20000020));
 
     bool foundMain = false;
     bool foundVectors = false;
@@ -389,7 +447,9 @@ void TestBuildAnalysis::analyzesKeilElfAndMap()
 
     const BuildAnalysis::MemoryRegion *flash = findRegion(analysis, QStringLiteral("ER_IROM1"));
     QVERIFY(flash);
-    QCOMPARE(flash->used, quint64(0x60));
+    // .data 的 Load Addr 在 ER_IROM1 内，初始值镜像也要计入 FLASH
+    QCOMPARE(flash->used, quint64(0x60 + 0x20));
+    QCOMPARE(flash->loadSectionIndices.size(), 1);
 
     const BuildAnalysis::MemoryRegion *ram =
             findRegion(analysis, QStringLiteral("ER_RW_IRAM1"));
@@ -492,6 +552,38 @@ void TestBuildAnalysis::infersRegionsWithoutMap()
     QCOMPARE(analysis.files.at(0).text, quint64(0x50));
     QCOMPARE(analysis.files.at(0).data, quint64(0x20));
     QCOMPARE(analysis.files.at(0).bss, quint64(0x30));
+}
+
+void TestBuildAnalysis::infersLoadImageFromElfSegments()
+{
+    BuildAnalysis::BuildAnalysis analysis;
+    QString error;
+    QVERIFY2(BuildAnalysis::analyze(buildElfWithLoadSegments(), QByteArray(), &analysis, &error),
+             qPrintable(error));
+
+    const BuildAnalysis::MemoryRegion *flash = findRegion(analysis, QStringLiteral("FLASH"));
+    QVERIFY(flash);
+    QCOMPARE(flash->origin, quint32(0x08000000));
+    QCOMPARE(flash->length, quint64(0x80));
+    QCOMPARE(flash->used, quint64(0x80));
+    QCOMPARE(flash->loadSectionIndices.size(), 1);
+
+    const BuildAnalysis::MemoryRegion *ram = findRegion(analysis, QStringLiteral("RAM"));
+    QVERIFY(ram);
+    QCOMPARE(ram->origin, quint32(0x20000000));
+    QCOMPARE(ram->length, quint64(0x50));
+    QCOMPARE(ram->used, quint64(0x50));
+
+    bool foundData = false;
+    for (const BuildAnalysis::BuildSection &section : analysis.sections) {
+        if (section.name != QStringLiteral(".data"))
+            continue;
+        foundData = true;
+        QCOMPARE(section.loadAddress, quint32(0x08000060));
+        QCOMPARE(section.address, quint32(0x20000000));
+        QVERIFY(section.hasLoadAddress);
+    }
+    QVERIFY(foundData);
 }
 
 void TestBuildAnalysis::fallsBackToMapSymbolsWhenElfStripped()

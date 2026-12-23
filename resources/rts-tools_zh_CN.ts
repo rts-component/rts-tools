@@ -3376,6 +3376,14 @@ Hex mode accepts 0-9 and A-F only, e.g. 01 0A FF.</source>
         <translation>属性：%1</translation>
     </message>
     <message>
+        <source>Initial values stored at %1</source>
+        <translation>初始值存放在 %1</translation>
+    </message>
+    <message>
+        <source>Load image of %1 (executes at %2)</source>
+        <translation>%1 的加载镜像（执行地址 %2）</translation>
+    </message>
+    <message>
         <source>%1\nSection: %2\nFile: %3\nAddress: %4</source>
         <translation>%1\n节：%2\n文件：%3\n地址：%4</translation>
     </message>

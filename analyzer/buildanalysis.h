@@ -27,6 +27,8 @@ struct InputSection
     QString name;
     quint32 address = 0;
     quint32 size = 0;
+    quint32 loadAddress = 0;
+    bool hasLoadAddress = false;
     QString object;
 };
 
@@ -51,6 +53,8 @@ struct BuildSection
     QString name;
     quint32 address = 0;
     quint64 size = 0;
+    quint32 loadAddress = 0; // .data 等有初始值节的加载地址（通常在 FLASH）
+    bool hasLoadAddress = false;
     quint32 elfType = 0;
     quint32 flags = 0;
     SymbolKind kind = SymbolKind::Text;
@@ -78,7 +82,8 @@ struct MemoryRegion
     quint64 length = 0;
     QString attributes;
     quint64 used = 0;
-    QVector<int> sectionIndices;
+    QVector<int> sectionIndices;     // 执行地址落在本区域的节
+    QVector<int> loadSectionIndices; // 初始值镜像存放在本区域的节（如 FLASH 中的 .data）
 };
 
 struct FileSummary
