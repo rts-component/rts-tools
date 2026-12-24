@@ -1,5 +1,5 @@
-#include "analyzer/cli/analysis.h"
-#include "analyzer/cli/output.h"
+#include "mapper/cli/analysis.h"
+#include "mapper/cli/output.h"
 
 #include <cerrno>
 #include <cstdio>
@@ -21,7 +21,7 @@
 
 namespace {
 
-constexpr const char *kProgramName = "rts-mem-analyzer";
+constexpr const char *kProgramName = "rts-mapper";
 constexpr const char *kVersion = RTS_TOOLS_VERSION;
 
 void writeStdout(const std::string &text)
@@ -48,7 +48,7 @@ int usageError(const std::string &message)
 void printHelp()
 {
     writeStdout(
-            "Usage: rts-mem-analyzer [options] <elf> [map]\n"
+            "Usage: rts-mapper [options] <elf> [map]\n"
             "\n"
             "Analyze ARM ELF/AXF and linker MAP files without the GUI.\n"
             "Outputs JSON by default for integration with editors such as VS Code.\n"
@@ -303,8 +303,8 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    MemCli::BuildAnalysis analysis;
-    if (!MemCli::analyze(elfData, mapData, &analysis, &error)) {
+    MapperCli::BuildAnalysis analysis;
+    if (!MapperCli::analyze(elfData, mapData, &analysis, &error)) {
         writeStderr(std::string(kProgramName) + ": " + error + "\n");
         return 1;
     }
@@ -314,10 +314,10 @@ int main(int argc, char *argv[])
             mapPathInput.empty() ? std::string() : absolutePath(mapPathInput);
     std::string output;
     if (format == "json") {
-        output = MemCli::toJson(analysis, elfAbs, mapAbs, kVersion, options.compact);
+        output = MapperCli::toJson(analysis, elfAbs, mapAbs, kVersion, options.compact);
         output.push_back('\n');
     } else {
-        output = MemCli::toText(analysis, elfAbs, mapAbs, kVersion, view);
+        output = MapperCli::toText(analysis, elfAbs, mapAbs, kVersion, view);
     }
     writeStdout(output);
     return 0;

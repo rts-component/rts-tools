@@ -1035,9 +1035,9 @@ QGroupBox#statusBar QLabel {
        <string>Watcher</string>
       </attribute>
      </widget>
-     <widget class="ArmMemoryAnalyzerPanel" name="armMemoryAnalyzerPanel">
+     <widget class="MapperPanel" name="mapperPanel">
       <attribute name="title">
-       <string>ARM Memory Analyzer</string>
+       <string>Mapper</string>
       </attribute>
      </widget>
      <widget class="QWidget" name="helpPage">
@@ -1209,9 +1209,9 @@ QGroupBox#statusBar QLabel {
    <header>watcher/watcherpanel.h</header>
   </customwidget>
   <customwidget>
-   <class>ArmMemoryAnalyzerPanel</class>
+   <class>MapperPanel</class>
    <extends>QWidget</extends>
-   <header>analyzer/armmemoryanalyzerpanel.h</header>
+   <header>mapper/mapperpanel.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

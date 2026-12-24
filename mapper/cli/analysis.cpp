@@ -1,7 +1,7 @@
-#include "analyzer/cli/analysis.h"
+#include "mapper/cli/analysis.h"
 
-#include "analyzer/cli/dwarf.h"
-#include "analyzer/cli/elf32.h"
+#include "mapper/cli/dwarf.h"
+#include "mapper/cli/elf32.h"
 
 #include <algorithm>
 #include <limits>
@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace MemCli {
+namespace MapperCli {
 namespace {
 
 constexpr uint32_t kFlagWrite = 1;
@@ -897,4 +897,4 @@ bool analyze(const std::string &elfData, const std::string &mapData, BuildAnalys
     return true;
 }
 
-} // namespace MemCli
+} // namespace MapperCli

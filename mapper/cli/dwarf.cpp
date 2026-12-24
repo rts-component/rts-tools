@@ -1,9 +1,9 @@
-#include "analyzer/cli/dwarf.h"
+#include "mapper/cli/dwarf.h"
 
 #include <algorithm>
 #include <utility>
 
-namespace MemCli {
+namespace MapperCli {
 namespace {
 
 // DWARF tags / attributes / forms 中实际会用到的那部分常量
@@ -951,4 +951,4 @@ DwarfSourceIndex parseDwarfSources(const Elf32 &elf)
     return result;
 }
 
-} // namespace MemCli
+} // namespace MapperCli

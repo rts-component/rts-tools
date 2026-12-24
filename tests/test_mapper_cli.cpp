@@ -1,6 +1,6 @@
-#include "analyzer/cli/analysis.h"
-#include "analyzer/cli/output.h"
-#include "analyzer/cli/elf32.h"
+#include "mapper/cli/analysis.h"
+#include "mapper/cli/output.h"
+#include "mapper/cli/elf32.h"
 
 
 #include <cstdint>
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-using namespace MemCli;
+using namespace MapperCli;
 
 #define CHECK(cond) do { \
     if (!(cond)) { \

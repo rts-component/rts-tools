@@ -5,9 +5,9 @@
 #include <string>
 #include <vector>
 
-// ARM Memory Analyzer 的纯解析/统计逻辑（ELF/AXF、DWARF、MAP），
+// Mapper 的纯解析/统计逻辑（ELF/AXF、DWARF、MAP），
 // 界面版与命令行版共用，不依赖 Qt。
-namespace MemCli {
+namespace MapperCli {
 
 enum class SymbolKind {
     Text,
@@ -113,6 +113,6 @@ bool parseMap(const std::string &data, MapInfo *out, std::string *error = nullpt
 bool analyze(const std::string &elfData, const std::string &mapData, BuildAnalysis *out,
              std::string *error = nullptr);
 
-} // namespace MemCli
+} // namespace MapperCli
 
 #endif // RTS_CLI_ANALYSIS_H

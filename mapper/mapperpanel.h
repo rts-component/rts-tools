@@ -1,7 +1,7 @@
-#ifndef ARMMEMORYANALYZERPANEL_H
-#define ARMMEMORYANALYZERPANEL_H
+#ifndef MAPPERPANEL_H
+#define MAPPERPANEL_H
 
-#include "analyzer/cli/analysis.h"
+#include "mapper/cli/analysis.h"
 
 #include <QWidget>
 
@@ -13,14 +13,14 @@ class QStackedWidget;
 class QTreeWidget;
 class QTreeWidgetItem;
 
-// ARM Memory Analyzer：加载 ELF + MAP，列出内存布局（区域/节/符号）和按目标文件汇总的
+// Mapper：加载 ELF + MAP，列出内存布局（区域/节/符号）和按目标文件汇总的
 // text/data/bss，可点击表头排序
-class ArmMemoryAnalyzerPanel : public QWidget
+class MapperPanel : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit ArmMemoryAnalyzerPanel(QWidget *parent = nullptr);
+    explicit MapperPanel(QWidget *parent = nullptr);
 
     // 切换界面语言后重新设置所有界面文字
     void retranslateUi();
@@ -51,11 +51,11 @@ private:
     QTreeWidget *m_layoutTree = nullptr;
     QTreeWidget *m_fileTree = nullptr;
 
-    MemCli::BuildAnalysis m_analysis;
+    MapperCli::BuildAnalysis m_analysis;
     bool m_hasAnalysis = false;
     bool m_loading = false;
     bool m_updatingTree = false;
     QString m_summaryText;
 };
 
-#endif // ARMMEMORYANALYZERPANEL_H
+#endif // MAPPERPANEL_H

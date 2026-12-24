@@ -1,4 +1,4 @@
-#include "analyzer/armmemoryanalyzerpanel.h"
+#include "mapper/mapperpanel.h"
 
 #include "common/jsonstore.h"
 
@@ -60,7 +60,7 @@ constexpr int RowTypeRole = Qt::UserRole + 3;
 
 QString configPath()
 {
-    return JsonStore::settingsPath(QStringLiteral("arm_memory_analyzer.json"));
+    return JsonStore::settingsPath(QStringLiteral("mapper.json"));
 }
 
 QString fromStd(const std::string &text)
@@ -178,7 +178,7 @@ void setTextValue(QTreeWidgetItem *item, int column, const QString &text)
 
 } // namespace
 
-ArmMemoryAnalyzerPanel::ArmMemoryAnalyzerPanel(QWidget *parent)
+MapperPanel::MapperPanel(QWidget *parent)
     : QWidget(parent)
 {
     m_elfLabel = new QLabel(this);
@@ -253,8 +253,8 @@ ArmMemoryAnalyzerPanel::ArmMemoryAnalyzerPanel(QWidget *parent)
     layout->addLayout(toolbar);
     layout->addWidget(m_stack, 1);
 
-    connect(m_elfBrowseButton, &QPushButton::clicked, this, &ArmMemoryAnalyzerPanel::browseElf);
-    connect(m_mapBrowseButton, &QPushButton::clicked, this, &ArmMemoryAnalyzerPanel::browseMap);
+    connect(m_elfBrowseButton, &QPushButton::clicked, this, &MapperPanel::browseElf);
+    connect(m_mapBrowseButton, &QPushButton::clicked, this, &MapperPanel::browseMap);
     connect(m_analyzeButton, &QPushButton::clicked, this, [this] { loadFiles(true); });
     connect(m_elfEdit, &QLineEdit::returnPressed, this, [this] { loadFiles(true); });
     connect(m_mapEdit, &QLineEdit::returnPressed, this, [this] { loadFiles(true); });
@@ -265,7 +265,7 @@ ArmMemoryAnalyzerPanel::ArmMemoryAnalyzerPanel(QWidget *parent)
         saveConfig();
     });
     connect(m_layoutTree, &QTreeWidget::itemChanged, this,
-            &ArmMemoryAnalyzerPanel::onLayoutItemChanged);
+            &MapperPanel::onLayoutItemChanged);
 
     loadConfig();
     retranslateUi();
@@ -274,7 +274,7 @@ ArmMemoryAnalyzerPanel::ArmMemoryAnalyzerPanel(QWidget *parent)
     updateStatusText();
 }
 
-void ArmMemoryAnalyzerPanel::retranslateUi()
+void MapperPanel::retranslateUi()
 {
     m_elfLabel->setText(tr("ELF/AXF file"));
     m_elfEdit->setPlaceholderText(tr("Path to .elf / .axf with symbols"));
@@ -294,7 +294,7 @@ void ArmMemoryAnalyzerPanel::retranslateUi()
     updateStatusText();
 }
 
-void ArmMemoryAnalyzerPanel::browseElf()
+void MapperPanel::browseElf()
 {
     QString start = m_elfEdit->text().trimmed();
     if (start.isEmpty())
@@ -310,7 +310,7 @@ void ArmMemoryAnalyzerPanel::browseElf()
     loadFiles(true);
 }
 
-void ArmMemoryAnalyzerPanel::browseMap()
+void MapperPanel::browseMap()
 {
     QString start = m_mapEdit->text().trimmed();
     if (start.isEmpty())
@@ -326,7 +326,7 @@ void ArmMemoryAnalyzerPanel::browseMap()
     loadFiles(true);
 }
 
-bool ArmMemoryAnalyzerPanel::loadFiles(bool warnOnError)
+bool MapperPanel::loadFiles(bool warnOnError)
 {
     const QString elfPath = m_elfEdit->text().trimmed();
     const QString mapPath = m_mapEdit->text().trimmed();
@@ -340,7 +340,7 @@ bool ArmMemoryAnalyzerPanel::loadFiles(bool warnOnError)
         m_summaryText = message;
         updateStatusText();
         if (warnOnError)
-            QMessageBox::warning(this, tr("ARM Memory Analyzer"), message);
+            QMessageBox::warning(this, tr("Mapper"), message);
         return false;
     };
 
@@ -360,12 +360,12 @@ bool ArmMemoryAnalyzerPanel::loadFiles(bool warnOnError)
         mapData = mapFile.readAll();
     }
 
-    MemCli::BuildAnalysis result;
+    MapperCli::BuildAnalysis result;
     std::string error;
     const std::string elfBytes(elfData.constData(), std::size_t(elfData.size()));
     const std::string mapBytes(mapData.constData(), std::size_t(mapData.size()));
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    const bool ok = MemCli::analyze(elfBytes, mapBytes, &result, &error);
+    const bool ok = MapperCli::analyze(elfBytes, mapBytes, &result, &error);
     QApplication::restoreOverrideCursor();
     if (!ok)
         return fail(fromStd(error));
@@ -390,13 +390,13 @@ bool ArmMemoryAnalyzerPanel::loadFiles(bool warnOnError)
     return true;
 }
 
-void ArmMemoryAnalyzerPanel::rebuildTrees()
+void MapperPanel::rebuildTrees()
 {
     rebuildLayoutTree();
     rebuildFileTree();
 }
 
-void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
+void MapperPanel::rebuildLayoutTree()
 {
     const int sortColumn = m_layoutTree->sortColumn() >= 0 ? m_layoutTree->sortColumn()
                                                            : int(LayoutAddress);
@@ -405,7 +405,7 @@ void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
     m_layoutTree->setSortingEnabled(false);
     m_layoutTree->clear();
 
-    for (const MemCli::MemoryRegion &region : m_analysis.regions) {
+    for (const MapperCli::MemoryRegion &region : m_analysis.regions) {
         auto *regionItem = new SortableTreeItem(m_layoutTree);
         const double percent =
                 region.length > 0 ? double(region.used) * 100.0 / double(region.length) : 0.0;
@@ -431,7 +431,7 @@ void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
         for (int sectionIndex : region.sectionIndices) {
             if (sectionIndex < 0 || std::size_t(sectionIndex) >= m_analysis.sections.size())
                 continue;
-            const MemCli::BuildSection &section = m_analysis.sections.at(sectionIndex);
+            const MapperCli::BuildSection &section = m_analysis.sections.at(sectionIndex);
             auto *sectionItem = new SortableTreeItem(regionItem);
             sectionItem->setData(LayoutSelect, RowTypeRole, int(RowType::Section));
             setSortValue(sectionItem, LayoutSelect, 0.0);
@@ -454,7 +454,7 @@ void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
             for (int symbolIndex : section.symbolIndices) {
                 if (symbolIndex < 0 || std::size_t(symbolIndex) >= m_analysis.symbols.size())
                     continue;
-                const MemCli::BuildSymbol &symbol =
+                const MapperCli::BuildSymbol &symbol =
                         m_analysis.symbols.at(symbolIndex);
                 auto *symbolItem = new SortableTreeItem(sectionItem);
                 symbolItem->setFlags(symbolItem->flags() | Qt::ItemIsUserCheckable);
@@ -483,7 +483,7 @@ void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
         for (int sectionIndex : region.loadSectionIndices) {
             if (sectionIndex < 0 || std::size_t(sectionIndex) >= m_analysis.sections.size())
                 continue;
-            const MemCli::BuildSection &section = m_analysis.sections.at(sectionIndex);
+            const MapperCli::BuildSection &section = m_analysis.sections.at(sectionIndex);
             auto *sectionItem = new SortableTreeItem(regionItem);
             sectionItem->setData(LayoutSelect, RowTypeRole, int(RowType::Section));
             setSortValue(sectionItem, LayoutSelect, 0.0);
@@ -510,7 +510,7 @@ void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
     m_updatingTree = false;
 }
 
-void ArmMemoryAnalyzerPanel::rebuildFileTree()
+void MapperPanel::rebuildFileTree()
 {
     const int sortColumn =
             m_fileTree->sortColumn() >= 0 ? m_fileTree->sortColumn() : int(FileName);
@@ -519,7 +519,7 @@ void ArmMemoryAnalyzerPanel::rebuildFileTree()
     m_fileTree->setSortingEnabled(false);
     m_fileTree->clear();
 
-    for (const MemCli::FileSummary &summary : m_analysis.files) {
+    for (const MapperCli::FileSummary &summary : m_analysis.files) {
         auto *fileItem = new SortableTreeItem(m_fileTree);
         const QString displayName =
                 summary.file.empty() ? tr("(unknown)") : fromStd(summary.file);
@@ -539,7 +539,7 @@ void ArmMemoryAnalyzerPanel::rebuildFileTree()
         for (int symbolIndex : summary.symbolIndices) {
             if (symbolIndex < 0 || std::size_t(symbolIndex) >= m_analysis.symbols.size())
                 continue;
-            const MemCli::BuildSymbol &symbol = m_analysis.symbols.at(symbolIndex);
+            const MapperCli::BuildSymbol &symbol = m_analysis.symbols.at(symbolIndex);
             auto *symbolItem = new SortableTreeItem(fileItem);
             setTextValue(symbolItem, FileName, fromStd(symbol.name));
             symbolItem->setToolTip(
@@ -553,9 +553,9 @@ void ArmMemoryAnalyzerPanel::rebuildFileTree()
             symbolItem->setText(FileBss, QString());
             setSortValue(symbolItem, FileBss, 0.0);
             int categoryColumn = FileText;
-            if (symbol.kind == MemCli::SymbolKind::Data)
+            if (symbol.kind == MapperCli::SymbolKind::Data)
                 categoryColumn = FileData;
-            else if (symbol.kind == MemCli::SymbolKind::Bss)
+            else if (symbol.kind == MapperCli::SymbolKind::Bss)
                 categoryColumn = FileBss;
             symbolItem->setText(categoryColumn, formatSize(symbol.size));
             setSortValue(symbolItem, categoryColumn, double(symbol.size));
@@ -567,7 +567,7 @@ void ArmMemoryAnalyzerPanel::rebuildFileTree()
     m_updatingTree = false;
 }
 
-void ArmMemoryAnalyzerPanel::onLayoutItemChanged(QTreeWidgetItem *item, int column)
+void MapperPanel::onLayoutItemChanged(QTreeWidgetItem *item, int column)
 {
     if (m_updatingTree || !item || column != LayoutSelect)
         return;
@@ -575,7 +575,7 @@ void ArmMemoryAnalyzerPanel::onLayoutItemChanged(QTreeWidgetItem *item, int colu
         updateStatusText();
 }
 
-void ArmMemoryAnalyzerPanel::updateStatusText()
+void MapperPanel::updateStatusText()
 {
     QString text = m_summaryText;
     if (m_hasAnalysis) {
@@ -603,7 +603,7 @@ void ArmMemoryAnalyzerPanel::updateStatusText()
     m_statusLabel->setToolTip(text);
 }
 
-void ArmMemoryAnalyzerPanel::loadConfig()
+void MapperPanel::loadConfig()
 {
     m_loading = true;
     const QJsonObject object = JsonStore::read(configPath()).object();
@@ -622,7 +622,7 @@ void ArmMemoryAnalyzerPanel::loadConfig()
         loadFiles(false);
 }
 
-void ArmMemoryAnalyzerPanel::saveConfig() const
+void MapperPanel::saveConfig() const
 {
     if (m_loading)
         return;
@@ -630,5 +630,5 @@ void ArmMemoryAnalyzerPanel::saveConfig() const
     object.insert(QStringLiteral("elf"), m_elfEdit->text());
     object.insert(QStringLiteral("map"), m_mapEdit->text());
     object.insert(QStringLiteral("mode"), m_modeCombo->currentData().toInt());
-    JsonStore::write(configPath(), QJsonDocument(object), "ARM memory analyzer setting");
+    JsonStore::write(configPath(), QJsonDocument(object), "Mapper setting");
 }

@@ -9,7 +9,7 @@
 - **`rts-tools`** — 串口收发 + 解包：把接收到的数据解析成数据列，支持文本 CSV 行和
   二进制协议帧（帧头/ID/长度/数据/校验），支持分组、高亮规则和曲线勾选；另含 Flasher 烧录、
   Watcher 在线变量监视（J-Link / DAPLink，加载 ELF/AXF 符号与 DWARF 类型，以树形
-  展开结构体成员/数组元素/指针目标并按周期刷新变量值/画曲线）和 ARM Memory Analyzer
+  展开结构体成员/数组元素/指针目标并按周期刷新变量值/画曲线）和 Mapper
   （加载 ELF/AXF 与 GNU ld / Keil armlink MAP，按内存布局查看 FLASH/RAM 使用率、
   含 `.data` 初始值镜像的 FLASH 占用、
   节与符号地址/大小，或按目标文件/源文件汇总 text/data/bss 占用，支持点击表头排序；
@@ -27,12 +27,12 @@
   ```
 
   完整参数见 `Flasher_cli --help`。
-- **`rts-mem-analyzer`** — ARM Memory Analyzer 的命令行版，与界面版共用同一套纯标准 C++
+- **`rts-mapper`** — Mapper 的命令行版，与界面版共用同一套纯标准 C++
   解析核心、不依赖 Qt，默认输出 JSON（供 VS Code 插件等外部工具解析），也可输出文本摘要：
 
   ```sh
-  rts-mem-analyzer --elf firmware.elf --map firmware.map
-  rts-mem-analyzer firmware.elf firmware.map --format text --view files
+  rts-mapper --elf firmware.elf --map firmware.map
+  rts-mapper firmware.elf firmware.map --format text --view files
   ```
 
   JSON 包含 `regions`（内存区域及 `.data` 初始值镜像占用）、`sections`、`symbols`、
@@ -45,8 +45,8 @@ app/        主程序入口与主窗口（串口收发、接收日志）
 .github/    CI 工作流与 AI 助手说明（入口见 .github/copilot-instructions.md）
 unpack/     解包：CSV 文本与二进制协议帧的解析、分组与数据面板
 pack/       组包：可保存的发送列表，支持文本 / Hex / 协议帧打包、结束符和连续发送
-analyzer/   ARM Memory Analyzer：ELF/AXF + GNU ld / Keil MAP / DWARF 解析、内存布局与按文件大小统计
-analyzer/cli/  ARM Memory Analyzer 纯标准 C++ 解析核心（界面版与命令行版共用）
+mapper/   Mapper：ELF/AXF + GNU ld / Keil MAP / DWARF 解析、内存布局与按文件大小统计
+mapper/cli/  Mapper 纯标准 C++ 解析核心（界面版与命令行版共用）
 flasher/    Flasher 界面（flasherpanel / flasherrunner）
 flasher/cli/  Flasher 纯标准 C++ 烧录核心与命令行入口（界面版与 Flasher_cli 共用，不依赖 Qt）
 watcher/    Watcher 在线变量监视界面、符号选择弹窗与 ELF/DWARF 符号解析

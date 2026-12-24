@@ -1,7 +1,7 @@
 #ifndef RTS_CLI_DWARF_H
 #define RTS_CLI_DWARF_H
 
-#include "analyzer/cli/elf32.h"
+#include "mapper/cli/elf32.h"
 
 #include <cstdint>
 #include <string>
@@ -10,7 +10,7 @@
 
 // 从 ELF 的 DWARF 调试信息中提取地址到源文件/编译单元的归属，
 // 纯标准库实现，不依赖 Qt。
-namespace MemCli {
+namespace MapperCli {
 
 struct DwarfSourceRange
 {
@@ -30,6 +30,6 @@ struct DwarfSourceIndex
 // 没有调试信息时返回空索引。
 DwarfSourceIndex parseDwarfSources(const Elf32 &elf);
 
-} // namespace MemCli
+} // namespace MapperCli
 
 #endif // RTS_CLI_DWARF_H

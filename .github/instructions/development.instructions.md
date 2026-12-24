@@ -20,8 +20,8 @@ cmake --build build
 
 常用目标：
 
-- `rts-tools`、`rts-plot`、`rts-mem-analyzer`、`Flasher_cli`：可执行文件；
-- `rts-common`、`rts-watcher`、`rts-analyzer-cli`、`rts-flasher-cli`：静态库（`rts-watcher` 包含 Watcher 的非界面逻辑；`rts-analyzer-cli` 与 `rts-flasher-cli` 分别为 ARM Memory Analyzer 与 Flasher 的纯标准 C++ 核心，不依赖 Qt）；
+- `rts-tools`、`rts-plot`、`rts-mapper`、`Flasher_cli`：可执行文件；
+- `rts-common`、`rts-watcher`、`rts-mapper-cli`、`rts-flasher-cli`：静态库（`rts-watcher` 包含 Watcher 的非界面逻辑；`rts-mapper-cli` 与 `rts-flasher-cli` 分别为 Mapper 与 Flasher 的纯标准 C++ 核心，不依赖 Qt）；
 - `update_translations`：用 lupdate 把界面文字提取到 `.ts`；
 - `package`：在 Linux 上生成 deb 包（需 Release 配置）；
 - `test`：调用 ctest 运行测试。
@@ -58,7 +58,7 @@ ctest --test-dir build -R test_protocolparser --output-on-failure
 | `test_watcher` | ELF 数据符号提取、DWARF 类型/数组/结构体解析、变量值格式与数值转换 |
 | `test_flashalgo` | Flasher 烧录算法执行（假探针，纯标准 C++ 核心） |
 | `test_gdbremoteprobe` | Flasher GDB 远程协议（本机假服务端） |
-| `test_mem_analyzer_cli` | ARM Memory Analyzer 纯 C++ 核心（界面与命令行共用）：ELF 节/符号提取与过滤、GNU ld 与 Keil armlink MAP 的内存区域/输入节/符号解析、`.data` 加载镜像计入 FLASH、区域推断、map 符号回退、无 MAP 时的 DWARF 源文件归属与 JSON 输出 |
+| `test_mapper_cli` | Mapper 纯 C++ 核心（界面与命令行共用）：ELF 节/符号提取与过滤、GNU ld 与 Keil armlink MAP 的内存区域/输入节/符号解析、`.data` 加载镜像计入 FLASH、区域推断、map 符号回退、无 MAP 时的 DWARF 源文件归属与 JSON 输出 |
 
 需要窗口的测试在 `tests/CMakeLists.txt` 中设置了 `QT_QPA_PLATFORM=offscreen`；在无显示环境
 直接运行 ctest 时也可以整体设置该环境变量。测试源文件在 `tests/CMakeLists.txt` 中逐个列出，

@@ -1,8 +1,8 @@
-#include "analyzer/cli/elf32.h"
+#include "mapper/cli/elf32.h"
 
 #include <cstddef>
 
-namespace MemCli {
+namespace MapperCli {
 namespace {
 
 constexpr uint64_t kHeaderSize = 52;
@@ -185,4 +185,4 @@ const ElfSection *Elf32::findSection(const std::string &name) const
     return nullptr;
 }
 
-} // namespace MemCli
+} // namespace MapperCli

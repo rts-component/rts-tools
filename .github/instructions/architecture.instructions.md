@@ -9,9 +9,9 @@ applyTo: "**"
 仓库包含四个可执行文件和四个静态库：
 
 - `rts-tools`：主程序，负责串口 / RTT 收发、日志与高亮、解包与组包、Flasher 烧录、
-  Watcher 在线变量监视、ARM Memory Analyzer 构建内存分析，并把勾选曲线的采样点通过本地管道送出。
+  Watcher 在线变量监视、Mapper 构建内存分析，并把勾选曲线的采样点通过本地管道送出。
 - `Flasher_cli`：Flasher 命令行版，供脚本或外部工具完成烧录/擦除/校验，不链接 Qt。
-- `rts-mem-analyzer`：ARM Memory Analyzer 命令行版，供脚本或 VS Code 插件等外部工具调用，不链接 Qt。
+- `rts-mapper`：Mapper 命令行版，供脚本或 VS Code 插件等外部工具调用，不链接 Qt。
 - `rts-plot`：独立曲线查看器进程。解包面板的每一行（组）对应一个 `rts-plot` 进程，
   进程隔离使单个图表崩溃不影响串口接收、日志和解包。
 - `rts-common`（静态库）：可执行文件共用的管道协议、端点清单、JSON 存储、路径、
@@ -20,7 +20,7 @@ applyTo: "**"
   便于单元测试直接链接；探针与 GDB Server 管理复用 `rts-flasher-cli`。
 - `rts-flasher-cli`（静态库）：Flasher 的纯标准 C++ 烧录核心（固件/FLM 解析、GDB 远程协议、
   探针服务器与外部进程管理、烧录算法执行），界面版、`Flasher_cli` 与单元测试共用，不依赖 Qt。
-- `rts-analyzer-cli`（静态库）：ARM Memory Analyzer 的纯标准 C++ 解析/统计核心，
+- `rts-mapper-cli`（静态库）：Mapper 的纯标准 C++ 解析/统计核心，
   界面版与命令行版共用，不依赖 Qt。
 
 ## 目录与模块
@@ -33,7 +33,7 @@ applyTo: "**"
 | `highlight/` | 接收日志高亮规则模型与编辑对话框 |
 | `flasher/` | Flasher：`flasherpanel` 烧录界面；`flasherrunner` 后台线程适配层（调用 `FlasherCli::runFlash()`）；`cli/` 为纯标准 C++ 核心：`flasher` 全流程编排、`flashalgo` 算法执行、`firmwareimage`/`elf32`/`flmfile` 固件与算法解析、`gdbremoteprobe`/`probeserver`/`probe`/`process` GDB 远程协议、探针与进程管理、`main.cpp` 命令行入口 |
 | `watcher/` | Watcher：`watcherpanel` 在线变量监视界面；`watcherselectdialog` 符号选择弹窗；`watcher` 符号取值/格式化与监视线程；`dwarf` DWARF 变量类型与源文件行号解析；`elf32` 符号解析 |
-| `analyzer/` | ARM Memory Analyzer：`cli/` 为纯标准 C++ 的 ELF/AXF、DWARF、GNU ld / Keil armlink MAP 解析核心（界面版与命令行版共用）；`armmemoryanalyzerpanel` 界面调用该核心，提供 Memory Layout 与 By File 两种视图及表头排序 |
+| `mapper/` | Mapper：`cli/` 为纯标准 C++ 的 ELF/AXF、DWARF、GNU ld / Keil armlink MAP 解析核心（界面版与命令行版共用）；`mapperpanel` 界面调用该核心，提供 Memory Layout 与 By File 两种视图及表头排序 |
 | `common/` | 共享基础设施：`plotprotocol` 帧编解码与拆帧；`plotendpoints` 端点清单 JSON；`plotpaths` 可执行文件与数据目录；`jsonstore` 统一 JSON 读写与设置导入导出；`translation` 界面语言；`dialog` 独立顶层对话框基类（拖动/缩放不影响主界面）；`jlinkdevicelist` / `jlinkpaths` J-Link 支持 |
 | `plot/server/` | 主程序侧：`PlotServer` 管理每条管道的服务端、系列、热数据与重连补发；`PlotLauncher` 拉起和回收 `rts-plot` 进程 |
 | `plot/viewer/` | 曲线查看器：`PlotClient` 连接与协议处理；`SampleTable` 采样存储；`PlotCanvas` 绘图；`PlotWindow` 窗口与侧栏；`EndpointDialog` 手动选择端点 |
@@ -111,15 +111,15 @@ applyTo: "**"
   采样点写入共享的 `PlotServer` 的 `watcher` 分组，由 `rts-plot` 绘制。配置保存在
   `<数据目录>/settings/watcher.json`。没有 DWARF 调试信息时退回按符号大小判断。
 
-### ARM Memory Analyzer
+### Mapper
 
-- `ArmMemoryAnalyzerPanel` 接收 ELF 与 MAP 文件路径，配置保存在
-  `<数据目录>/settings/arm_memory_analyzer.json`。界面通过 `rts-analyzer-cli` 静态库直接调用
-  `MemCli::analyze()`，与 `rts-mem-analyzer` 命令行版共用同一套纯 C++ 解析核心。
-- `MemCli::analyze()` 解析 ELF 的节表、符号表和 `PT_LOAD` 程序头，过滤非 `SHF_ALLOC` 节、
+- `MapperPanel` 接收 ELF 与 MAP 文件路径，配置保存在
+  `<数据目录>/settings/mapper.json`。界面通过 `rts-mapper-cli` 静态库直接调用
+  `MapperCli::analyze()`，与 `rts-mapper` 命令行版共用同一套纯 C++ 解析核心。
+- `MapperCli::analyze()` 解析 ELF 的节表、符号表和 `PT_LOAD` 程序头，过滤非 `SHF_ALLOC` 节、
   `STT_SECTION`/`STT_FILE` 与 ARM `$` 映射符号，并按节属性划分 Text/Data/BSS
   （不可写节归 Text，可写 NOBITS 归 BSS，其余可写节归 Data）；Thumb 函数符号地址会清除 bit0。
-- `MemCli::parseMap()` 同时支持两种常见链接器 MAP：
+- `MapperCli::parseMap()` 同时支持两种常见链接器 MAP：
   - GNU ld：`Memory Configuration`（区域名、起始、长度、属性）、输入节到目标文件的范围映射
     （含换行写法的长节名与 `(size before relaxing)` 后缀）、输出节的 `load address`
     以及符号行；

@@ -44,7 +44,7 @@ target_include_directories(rts-common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(rts-common PUBLIC Qt::Core Qt::Gui)
 rts_enable_warnings(rts-common)
 
-# Watcher 在线监视与 ARM Memory Analyzer 的 ELF/DWARF 解析；单元测试也链接它
+# Watcher 在线监视与 Mapper 的 ELF/DWARF 解析；单元测试也链接它
 add_library(rts-watcher STATIC
     watcher/watcher.cpp
     watcher/watcher.h
@@ -143,35 +143,35 @@ qt_add_executable(rts-tools
     watcher/watcherpanel.h
     watcher/watcherselectdialog.cpp
     watcher/watcherselectdialog.h
-    analyzer/armmemoryanalyzerpanel.cpp
-    analyzer/armmemoryanalyzerpanel.h
+    mapper/mapperpanel.cpp
+    mapper/mapperpanel.h
     plot/server/plotserver.cpp
     plot/server/plotserver.h
     plot/server/plotlauncher.cpp
     plot/server/plotlauncher.h
 )
 
-# ARM Memory Analyzer 的纯标准 C++ 分析核心，界面版与命令行版共用。
+# Mapper 的纯标准 C++ 分析核心，界面版与命令行版共用。
 # 不依赖 Qt，生成的可执行文件也不链接任何 Qt 库，方便单独分发。
-add_library(rts-analyzer-cli STATIC
-    analyzer/cli/analysis.cpp
-    analyzer/cli/analysis.h
-    analyzer/cli/elf32.cpp
-    analyzer/cli/elf32.h
-    analyzer/cli/dwarf.cpp
-    analyzer/cli/dwarf.h
-    analyzer/cli/output.cpp
-    analyzer/cli/output.h
+add_library(rts-mapper-cli STATIC
+    mapper/cli/analysis.cpp
+    mapper/cli/analysis.h
+    mapper/cli/elf32.cpp
+    mapper/cli/elf32.h
+    mapper/cli/dwarf.cpp
+    mapper/cli/dwarf.h
+    mapper/cli/output.cpp
+    mapper/cli/output.h
 )
-target_include_directories(rts-analyzer-cli PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-rts_enable_warnings(rts-analyzer-cli)
+target_include_directories(rts-mapper-cli PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+rts_enable_warnings(rts-mapper-cli)
 
-add_executable(rts-mem-analyzer
-    analyzer/cli/main.cpp
+add_executable(rts-mapper
+    mapper/cli/main.cpp
 )
-target_link_libraries(rts-mem-analyzer PRIVATE rts-analyzer-cli)
-target_compile_definitions(rts-mem-analyzer PRIVATE RTS_TOOLS_VERSION="${PROJECT_VERSION}")
-rts_enable_warnings(rts-mem-analyzer)
+target_link_libraries(rts-mapper PRIVATE rts-mapper-cli)
+target_compile_definitions(rts-mapper PRIVATE RTS_TOOLS_VERSION="${PROJECT_VERSION}")
+rts_enable_warnings(rts-mapper)
 
 # 曲线查看器：独立进程（每个系列一个实例），崩溃不影响主程序
 qt_add_executable(rts-plot
@@ -266,7 +266,7 @@ target_link_libraries(rts-tools
     PRIVATE
         rts-watcher
         rts-flasher-cli
-        rts-analyzer-cli
+        rts-mapper-cli
         Qt::Core
         Qt::Widgets
         Qt::SerialPort
@@ -307,7 +307,7 @@ if(UNIX AND NOT APPLE)
         BUILD_WITH_INSTALL_RPATH OFF)
 endif()
 
-install(TARGETS rts-tools rts-plot rts-mem-analyzer Flasher_cli
+install(TARGETS rts-tools rts-plot rts-mapper Flasher_cli
     BUNDLE  DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -325,7 +325,7 @@ if(UNIX AND NOT APPLE)
             DESTINATION share/doc/rts-tools)
     install(CODE "
         file(MAKE_DIRECTORY \"\$ENV{DESTDIR}/usr/bin\")
-        foreach(app rts-tools rts-plot rts-mem-analyzer Flasher_cli)
+        foreach(app rts-tools rts-plot rts-mapper Flasher_cli)
             file(CREATE_LINK ${CMAKE_INSTALL_PREFIX}/bin/\${app} \"\$ENV{DESTDIR}/usr/bin/\${app}\" SYMBOLIC)
         endforeach()
     ")

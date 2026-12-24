@@ -5,8 +5,8 @@
 #include <string>
 #include <vector>
 
-// 纯标准库的 ELF32 小端 ARM 只读解析，供命令行版 ARM Memory Analyzer 使用。
-namespace MemCli {
+// 纯标准库的 ELF32 小端 ARM 只读解析，供命令行版 Mapper 使用。
+namespace MapperCli {
 
 struct ElfSection
 {
@@ -60,6 +60,6 @@ struct Elf32
     const ElfSection *findSection(const std::string &name) const;
 };
 
-} // namespace MemCli
+} // namespace MapperCli
 
 #endif // RTS_CLI_ELF32_H

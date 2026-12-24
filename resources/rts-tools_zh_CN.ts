@@ -2174,8 +2174,8 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
     </message>
     <message>
         <location filename="../app/serialpanel.ui" line="1038"/>
-        <source>ARM Memory Analyzer</source>
-        <translation>ARM Memory Analyzer</translation>
+        <source>Mapper</source>
+        <translation>Mapper</translation>
     </message>
     <message>
         <location filename="../app/serialpanel.ui" line="738"/>
@@ -2880,7 +2880,7 @@ Hex mode accepts 0-9 and A-F only, e.g. 01 0A FF.</source>
     </message>
 </context>
 <context>
-    <name>ArmMemoryAnalyzerPanel</name>
+    <name>MapperPanel</name>
     <message>
         <source>Select an ELF and MAP file to analyze</source>
         <translation>请选择 ELF 和 MAP 文件进行分析</translation>
@@ -2978,8 +2978,8 @@ Hex mode accepts 0-9 and A-F only, e.g. 01 0A FF.</source>
         <translation>MAP 文件 (*.map *.MAP);;所有文件 (*)</translation>
     </message>
     <message>
-        <source>ARM Memory Analyzer</source>
-        <translation>ARM Memory Analyzer</translation>
+        <source>Mapper</source>
+        <translation>Mapper</translation>
     </message>
     <message>
         <source>Select an ELF or AXF file</source>

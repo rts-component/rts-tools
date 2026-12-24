@@ -9,15 +9,15 @@
 `rts-tools` 是基于 C++17 与 Qt 6 的串口调试与曲线查看工具集，构建出主程序、曲线查看器和两个命令行工具：
 
 - `rts-tools`：串口 / RTT 收发、接收日志与高亮、文本 CSV 与二进制协议解包、组包发送、
-  Flasher 烧录、Watcher 在线变量监视、ARM Memory Analyzer（ELF + MAP 内存占用分析）、
+  Flasher 烧录、Watcher 在线变量监视、Mapper（ELF + MAP 内存占用分析）、
   曲线数据出口。
 - `rts-plot`：独立进程的曲线查看器。解包面板中的每一行对应一个独立图表进程，
   通过本地管道接收采样数据，单个图表崩溃不影响主程序。
-- `rts-mem-analyzer`：ARM Memory Analyzer 命令行版，不依赖 Qt。
+- `rts-mapper`：Mapper 命令行版，不依赖 Qt。
 - `Flasher_cli`：Flasher 烧录命令行版，不依赖 Qt。
 
 公共代码拆成静态库 `rts-common` 与非界面逻辑库 `rts-watcher`（Watcher 监视）；
-纯标准 C++ 核心库 `rts-flasher-cli`（Flasher）与 `rts-analyzer-cli`（ARM Memory Analyzer）
+纯标准 C++ 核心库 `rts-flasher-cli`（Flasher）与 `rts-mapper-cli`（Mapper）
 由界面版和命令行版共用，不依赖 Qt；单元测试在 `tests/`。
 
 ## 常用命令
@@ -55,7 +55,7 @@ cmake --build build --target package
 
 - 遵循现有 C++17 / Qt 风格：中文注释解释「为什么」，界面源文字用英文并通过 `tr()` 翻译。
 - 新增源文件必须同步更新 `CMakeLists.txt`（以及 `tests/CMakeLists.txt` 中显式的源文件列表）；
-  纯逻辑代码优先放入 `rts-common` / `rts-watcher` / `rts-flasher-cli` / `rts-analyzer-cli` 或独立无界面类，以便单元测试。
+  纯逻辑代码优先放入 `rts-common` / `rts-watcher` / `rts-flasher-cli` / `rts-mapper-cli` 或独立无界面类，以便单元测试。
 - 任何 JSON 配置读写使用 `common/jsonstore.h`（`QSaveFile` 原子写入），路径经
   `common/plotpaths.h` 的数据目录获取，不要硬编码绝对路径。
 - 修改 `common/plotprotocol.*` 时同步更新生产者 `plot/server/`、消费者 `plot/viewer/` 与

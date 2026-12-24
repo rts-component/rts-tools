@@ -1,4 +1,4 @@
-#include "analyzer/cli/output.h"
+#include "mapper/cli/output.h"
 
 #include <cmath>
 #include <cstdio>
@@ -6,7 +6,7 @@
 #include <locale>
 #include <sstream>
 
-namespace MemCli {
+namespace MapperCli {
 namespace {
 
 std::string trimNumber(double value)
@@ -310,7 +310,7 @@ std::string toJson(const BuildAnalysis &analysis, const std::string &elfPath,
     writer.key("schemaVersion");
     writer.intValue(1);
     writer.key("tool");
-    writer.stringValue("rts-mem-analyzer");
+    writer.stringValue("rts-mapper");
     writer.key("version");
     writer.stringValue(toolVersion);
     writer.key("elf");
@@ -476,7 +476,7 @@ std::string toText(const BuildAnalysis &analysis, const std::string &elfPath,
     const bool showFiles = view == "all" || view == "files";
 
     std::vector<std::string> lines;
-    lines.push_back("rts-mem-analyzer " + toolVersion);
+    lines.push_back("rts-mapper " + toolVersion);
     lines.push_back("ELF: " + elfPath);
     lines.push_back("MAP: " + (mapPath.empty() ? std::string("(none)") : mapPath));
     lines.push_back("");
@@ -552,4 +552,4 @@ std::string toText(const BuildAnalysis &analysis, const std::string &elfPath,
     return out;
 }
 
-} // namespace MemCli
+} // namespace MapperCli

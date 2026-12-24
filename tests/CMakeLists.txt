@@ -85,9 +85,9 @@ rts_add_flash_test(test_watcher test_watcher.cpp)
 rts_add_flash_test(test_flashalgo test_flashalgo.cpp)
 rts_add_flash_test(test_gdbremoteprobe test_gdbremoteprobe.cpp)
 
-# ARM Memory Analyzer 的纯标准 C++ 分析核心（GUI 与命令行版共用；测试本身也不依赖 Qt）
-add_executable(test_mem_analyzer_cli test_mem_analyzer_cli.cpp)
-target_link_libraries(test_mem_analyzer_cli PRIVATE rts-analyzer-cli)
-target_include_directories(test_mem_analyzer_cli PRIVATE ${PROJECT_SOURCE_DIR})
-rts_enable_warnings(test_mem_analyzer_cli)
-add_test(NAME test_mem_analyzer_cli COMMAND test_mem_analyzer_cli)
+# Mapper 的纯标准 C++ 分析核心（GUI 与命令行版共用；测试本身也不依赖 Qt）
+add_executable(test_mapper_cli test_mapper_cli.cpp)
+target_link_libraries(test_mapper_cli PRIVATE rts-mapper-cli)
+target_include_directories(test_mapper_cli PRIVATE ${PROJECT_SOURCE_DIR})
+rts_enable_warnings(test_mapper_cli)
+add_test(NAME test_mapper_cli COMMAND test_mapper_cli)
