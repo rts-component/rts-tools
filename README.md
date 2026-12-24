@@ -2,7 +2,7 @@
 
 [![build](https://github.com/rts-component/rts-tools/actions/workflows/build.yml/badge.svg)](https://github.com/rts-component/rts-tools/actions/workflows/build.yml)
 
-![rts-tools 功能演示](rts-tools-intro.gif)
+![rts-tools 功能演示](resources/images/rts-tools-intro.gif)
 
 串口调试与曲线查看工具集，包含以下可执行文件：
 
