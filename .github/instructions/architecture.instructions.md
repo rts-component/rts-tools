@@ -38,7 +38,7 @@ applyTo: "**"
 | `plot/server/` | 主程序侧：`PlotServer` 管理每条管道的服务端、系列、热数据与重连补发；`PlotLauncher` 拉起和回收 `rts-plot` 进程 |
 | `plot/viewer/` | 曲线查看器：`PlotClient` 连接与协议处理；`SampleTable` 采样存储；`PlotCanvas` 绘图；`PlotWindow` 窗口与侧栏；`EndpointDialog` 手动选择端点 |
 | `resources/` | 图标、Windows 资源模板、`rts-tools_zh_CN.ts` / `rts-plot_zh_CN.ts` |
-| `packaging/` | Linux 桌面入口 `.desktop` |
+| `resources/desktop/` | Linux 桌面入口 `.desktop` |
 | `tools/` | 开发脚本（如 `make_icons.py` 生成图标） |
 | `tests/` | Qt Test 单元与集成测试（见 [development.instructions.md](./development.instructions.md)） |
 

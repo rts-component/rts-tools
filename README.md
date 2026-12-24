@@ -56,7 +56,7 @@ plot/server/  主程序侧：曲线数据出口（PlotServer）与图表进程�
 plot/viewer/  rts-plot：连接、数据表与绘图窗口
 resources/  图标、Windows 资源模板、翻译
 tools/      开发脚本（如 make_icons.py 生成图标）
-packaging/  Linux 桌面入口
+resources/desktop/  Linux 桌面入口
 ```
 
 ## 构建

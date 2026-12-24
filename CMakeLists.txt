@@ -317,7 +317,7 @@ install(TARGETS rts-tools rts-plot rts-mapper Flasher_cli
 if(UNIX AND NOT APPLE)
     install(FILES resources/images/rts-tools.png resources/images/rts-plot.png
             DESTINATION /usr/share/icons/hicolor/256x256/apps)
-    install(FILES packaging/rts-tools.desktop packaging/rts-plot.desktop
+    install(FILES resources/desktop/rts-tools.desktop resources/desktop/rts-plot.desktop
             DESTINATION /usr/share/applications)
     # 随包分发的 Qt 是 LGPLv3，许可证与声明必须一起装进安装目录
     install(FILES LICENSE THIRD-PARTY-NOTICES.md
