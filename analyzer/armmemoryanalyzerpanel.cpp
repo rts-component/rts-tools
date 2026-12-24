@@ -21,7 +21,12 @@
 #include <QStackedWidget>
 #include <QStyledItemDelegate>
 #include <QTreeWidget>
+#include <QStringList>
 #include <QTreeWidgetItem>
+
+#include <cstddef>
+#include <string>
+#include <utility>
 
 namespace {
 
@@ -56,6 +61,11 @@ constexpr int RowTypeRole = Qt::UserRole + 3;
 QString configPath()
 {
     return JsonStore::settingsPath(QStringLiteral("arm_memory_analyzer.json"));
+}
+
+QString fromStd(const std::string &text)
+{
+    return QString::fromStdString(text);
 }
 
 QString formatSize(quint64 bytes)
@@ -350,15 +360,17 @@ bool ArmMemoryAnalyzerPanel::loadFiles(bool warnOnError)
         mapData = mapFile.readAll();
     }
 
-    BuildAnalysis::BuildAnalysis result;
-    QString error;
+    MemCli::BuildAnalysis result;
+    std::string error;
+    const std::string elfBytes(elfData.constData(), std::size_t(elfData.size()));
+    const std::string mapBytes(mapData.constData(), std::size_t(mapData.size()));
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    const bool ok = BuildAnalysis::analyze(elfData, mapData, &result, &error);
+    const bool ok = MemCli::analyze(elfBytes, mapBytes, &result, &error);
     QApplication::restoreOverrideCursor();
     if (!ok)
-        return fail(error);
+        return fail(fromStd(error));
 
-    m_analysis = result;
+    m_analysis = std::move(result);
     m_hasAnalysis = true;
     rebuildTrees();
 
@@ -366,8 +378,12 @@ bool ArmMemoryAnalyzerPanel::loadFiles(bool warnOnError)
                               .arg(m_analysis.symbols.size())
                               .arg(m_analysis.sections.size())
                               .arg(m_analysis.files.size());
-    if (!m_analysis.warnings.isEmpty())
-        summary += QStringLiteral("  |  ") + m_analysis.warnings.join(QStringLiteral("; "));
+    if (!m_analysis.warnings.empty()) {
+        QStringList warnings;
+        for (const std::string &warning : m_analysis.warnings)
+            warnings.append(fromStd(warning));
+        summary += QStringLiteral("  |  ") + warnings.join(QStringLiteral("; "));
+    }
     m_summaryText = summary;
     saveConfig();
     updateStatusText();
@@ -389,7 +405,7 @@ void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
     m_layoutTree->setSortingEnabled(false);
     m_layoutTree->clear();
 
-    for (const BuildAnalysis::MemoryRegion &region : m_analysis.regions) {
+    for (const MemCli::MemoryRegion &region : m_analysis.regions) {
         auto *regionItem = new SortableTreeItem(m_layoutTree);
         const double percent =
                 region.length > 0 ? double(region.used) * 100.0 / double(region.length) : 0.0;
@@ -397,7 +413,7 @@ void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
         regionItem->setData(LayoutSelect, PercentRole, percent);
         setSortValue(regionItem, LayoutSelect, percent);
         regionItem->setData(LayoutSelect, RowTypeRole, int(RowType::Region));
-        setTextValue(regionItem, LayoutName, region.name);
+        setTextValue(regionItem, LayoutName, fromStd(region.name));
         regionItem->setText(LayoutAddress, formatAddress(region.origin));
         setSortValue(regionItem, LayoutAddress, double(region.origin));
         regionItem->setText(LayoutSize, formatSize(region.length));
@@ -406,20 +422,20 @@ void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
         setSortValue(regionItem, LayoutUsed, double(region.used));
         regionItem->setText(LayoutFree, formatSize(freeBytes));
         setSortValue(regionItem, LayoutFree, double(freeBytes));
-        if (!region.attributes.isEmpty())
-            regionItem->setToolTip(LayoutName, tr("Attributes: %1").arg(region.attributes));
+        if (!region.attributes.empty())
+            regionItem->setToolTip(LayoutName, tr("Attributes: %1").arg(fromStd(region.attributes)));
         QFont bold = regionItem->font(LayoutName);
         bold.setBold(true);
         regionItem->setFont(LayoutName, bold);
 
         for (int sectionIndex : region.sectionIndices) {
-            if (sectionIndex < 0 || sectionIndex >= m_analysis.sections.size())
+            if (sectionIndex < 0 || std::size_t(sectionIndex) >= m_analysis.sections.size())
                 continue;
-            const BuildAnalysis::BuildSection &section = m_analysis.sections.at(sectionIndex);
+            const MemCli::BuildSection &section = m_analysis.sections.at(sectionIndex);
             auto *sectionItem = new SortableTreeItem(regionItem);
             sectionItem->setData(LayoutSelect, RowTypeRole, int(RowType::Section));
             setSortValue(sectionItem, LayoutSelect, 0.0);
-            setTextValue(sectionItem, LayoutName, section.name);
+            setTextValue(sectionItem, LayoutName, fromStd(section.name));
             sectionItem->setText(LayoutAddress, formatAddress(section.address));
             setSortValue(sectionItem, LayoutAddress, double(section.address));
             sectionItem->setText(LayoutSize, formatSize(section.size));
@@ -436,16 +452,16 @@ void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
             }
 
             for (int symbolIndex : section.symbolIndices) {
-                if (symbolIndex < 0 || symbolIndex >= m_analysis.symbols.size())
+                if (symbolIndex < 0 || std::size_t(symbolIndex) >= m_analysis.symbols.size())
                     continue;
-                const BuildAnalysis::BuildSymbol &symbol =
+                const MemCli::BuildSymbol &symbol =
                         m_analysis.symbols.at(symbolIndex);
                 auto *symbolItem = new SortableTreeItem(sectionItem);
                 symbolItem->setFlags(symbolItem->flags() | Qt::ItemIsUserCheckable);
                 symbolItem->setCheckState(LayoutSelect, Qt::Unchecked);
                 symbolItem->setData(LayoutSelect, RowTypeRole, int(RowType::Symbol));
                 setSortValue(symbolItem, LayoutSelect, 0.0);
-                setTextValue(symbolItem, LayoutName, symbol.name);
+                setTextValue(symbolItem, LayoutName, fromStd(symbol.name));
                 symbolItem->setText(LayoutAddress, formatAddress(symbol.address));
                 setSortValue(symbolItem, LayoutAddress, double(symbol.address));
                 symbolItem->setText(LayoutSize, formatSize(symbol.size));
@@ -454,24 +470,24 @@ void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
                 setSortValue(symbolItem, LayoutUsed, 0.0);
                 symbolItem->setText(LayoutFree, QString());
                 setSortValue(symbolItem, LayoutFree, 0.0);
-                const QString file = symbol.file.isEmpty() ? tr("(unknown)") : symbol.file;
+                const QString file = symbol.file.empty() ? tr("(unknown)") : fromStd(symbol.file);
                 symbolItem->setToolTip(
                         LayoutName,
                         tr("%1\nSection: %2\nFile: %3\nAddress: %4")
-                                .arg(symbol.name, symbol.section, file,
+                                .arg(fromStd(symbol.name), fromStd(symbol.section), file,
                                      formatAddress(symbol.address)));
             }
         }
 
         // 有初始值的节（如 .data）执行在 RAM，但初始值镜像存放在 FLASH
         for (int sectionIndex : region.loadSectionIndices) {
-            if (sectionIndex < 0 || sectionIndex >= m_analysis.sections.size())
+            if (sectionIndex < 0 || std::size_t(sectionIndex) >= m_analysis.sections.size())
                 continue;
-            const BuildAnalysis::BuildSection &section = m_analysis.sections.at(sectionIndex);
+            const MemCli::BuildSection &section = m_analysis.sections.at(sectionIndex);
             auto *sectionItem = new SortableTreeItem(regionItem);
             sectionItem->setData(LayoutSelect, RowTypeRole, int(RowType::Section));
             setSortValue(sectionItem, LayoutSelect, 0.0);
-            setTextValue(sectionItem, LayoutName, section.name);
+            setTextValue(sectionItem, LayoutName, fromStd(section.name));
             sectionItem->setText(LayoutAddress, formatAddress(section.loadAddress));
             setSortValue(sectionItem, LayoutAddress, double(section.loadAddress));
             sectionItem->setText(LayoutSize, formatSize(section.size));
@@ -483,7 +499,7 @@ void ArmMemoryAnalyzerPanel::rebuildLayoutTree()
             sectionItem->setToolTip(
                     LayoutName,
                     tr("Load image of %1 (executes at %2)")
-                            .arg(section.name, formatAddress(section.address)));
+                            .arg(fromStd(section.name), formatAddress(section.address)));
         }
     }
 
@@ -503,13 +519,13 @@ void ArmMemoryAnalyzerPanel::rebuildFileTree()
     m_fileTree->setSortingEnabled(false);
     m_fileTree->clear();
 
-    for (const BuildAnalysis::FileSummary &summary : m_analysis.files) {
+    for (const MemCli::FileSummary &summary : m_analysis.files) {
         auto *fileItem = new SortableTreeItem(m_fileTree);
         const QString displayName =
-                summary.file.isEmpty() ? tr("(unknown)") : summary.file;
+                summary.file.empty() ? tr("(unknown)") : fromStd(summary.file);
         setTextValue(fileItem, FileName, displayName);
         fileItem->setToolTip(FileName,
-                             summary.objectPath.isEmpty() ? displayName : summary.objectPath);
+                             summary.objectPath.empty() ? displayName : fromStd(summary.objectPath));
         fileItem->setText(FileText, formatSize(summary.text));
         setSortValue(fileItem, FileText, double(summary.text));
         fileItem->setText(FileData, formatSize(summary.data));
@@ -521,15 +537,15 @@ void ArmMemoryAnalyzerPanel::rebuildFileTree()
         fileItem->setFont(FileName, bold);
 
         for (int symbolIndex : summary.symbolIndices) {
-            if (symbolIndex < 0 || symbolIndex >= m_analysis.symbols.size())
+            if (symbolIndex < 0 || std::size_t(symbolIndex) >= m_analysis.symbols.size())
                 continue;
-            const BuildAnalysis::BuildSymbol &symbol = m_analysis.symbols.at(symbolIndex);
+            const MemCli::BuildSymbol &symbol = m_analysis.symbols.at(symbolIndex);
             auto *symbolItem = new SortableTreeItem(fileItem);
-            setTextValue(symbolItem, FileName, symbol.name);
+            setTextValue(symbolItem, FileName, fromStd(symbol.name));
             symbolItem->setToolTip(
                     FileName,
                     tr("%1\nSection: %2\nAddress: %3")
-                            .arg(symbol.name, symbol.section, formatAddress(symbol.address)));
+                            .arg(fromStd(symbol.name), fromStd(symbol.section), formatAddress(symbol.address)));
             symbolItem->setText(FileText, QString());
             setSortValue(symbolItem, FileText, 0.0);
             symbolItem->setText(FileData, QString());
@@ -537,9 +553,9 @@ void ArmMemoryAnalyzerPanel::rebuildFileTree()
             symbolItem->setText(FileBss, QString());
             setSortValue(symbolItem, FileBss, 0.0);
             int categoryColumn = FileText;
-            if (symbol.kind == BuildAnalysis::SymbolKind::Data)
+            if (symbol.kind == MemCli::SymbolKind::Data)
                 categoryColumn = FileData;
-            else if (symbol.kind == BuildAnalysis::SymbolKind::Bss)
+            else if (symbol.kind == MemCli::SymbolKind::Bss)
                 categoryColumn = FileBss;
             symbolItem->setText(categoryColumn, formatSize(symbol.size));
             setSortValue(symbolItem, categoryColumn, double(symbol.size));

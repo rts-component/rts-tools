@@ -6,16 +6,19 @@ applyTo: "**"
 
 ## 目标与进程模型
 
-仓库包含两个可执行文件和两个静态库：
+仓库包含三个可执行文件和三个静态库：
 
 - `rts-tools`：主程序，负责串口 / RTT 收发、日志与高亮、解包与组包、ARM Flash 烧录、
   ARM Debug 在线变量监视、ARM Memory Analyzer 构建内存分析，并把勾选曲线的采样点通过本地管道送出。
+- `rts-mem-analyzer`：ARM Memory Analyzer 命令行版，供脚本或 VS Code 插件等外部工具调用，不链接 Qt。
 - `rts-plot`：独立曲线查看器进程。解包面板的每一行（组）对应一个 `rts-plot` 进程，
   进程隔离使单个图表崩溃不影响串口接收、日志和解包。
-- `rts-common`（静态库）：两个可执行文件共用的管道协议、端点清单、JSON 存储、路径、
+- `rts-common`（静态库）：可执行文件共用的管道协议、端点清单、JSON 存储、路径、
   翻译、J-Link 设备列表与路径查找。
-- `rts-flash`（静态库）：ARM Flash 烧录、ARM Debug 在线监视与 ARM Memory Analyzer 的非界面逻辑，
+- `rts-flash`（静态库）：ARM Flash 烧录与 ARM Debug 在线监视的非界面逻辑，
   便于单元测试直接链接。
+- `rts-analyzer-cli`（静态库）：ARM Memory Analyzer 的纯标准 C++ 解析/统计核心，
+  界面版与命令行版共用，不依赖 Qt。
 
 ## 目录与模块
 
@@ -26,7 +29,7 @@ applyTo: "**"
 | `pack/` | 组包发送：`PackConfig`/`PackFormat`/`PackRow` 配置模型与 JSON；`PackPanel` 发送列表、格式管理、连续发送与结束符 |
 | `highlight/` | 接收日志高亮规则模型与编辑对话框 |
 | `flash/` | ARM Flash：`armflashpanel` 界面；`armdebugpanel` 在线变量监视界面；`armdebugselectdialog` 符号选择弹窗；`armdebug` 符号取值/格式化与监视线程；`dwarf` DWARF 变量类型与源文件行号解析；`firmwareimage`、`elf32`、`flmfile` 固件/算法/符号解析；`probe`、`gdbremoteprobe`、`probeserver` GDB 远程协议与探针；`flashalgo` 算法执行；`flashworker` 后台线程 |
-| `analyzer/` | ARM Memory Analyzer：`buildanalysis` 解析 ELF（复用 `flash/elf32`）与 GNU ld / Keil armlink MAP，生成内存区域/节/符号和按目标文件的 text/data/bss 汇总；`armmemoryanalyzerpanel` 界面，提供 Memory Layout 与 By File 两种视图及表头排序 |
+| `analyzer/` | ARM Memory Analyzer：`cli/` 为纯标准 C++ 的 ELF/AXF、DWARF、GNU ld / Keil armlink MAP 解析核心（界面版与命令行版共用）；`armmemoryanalyzerpanel` 界面调用该核心，提供 Memory Layout 与 By File 两种视图及表头排序 |
 | `common/` | 共享基础设施：`plotprotocol` 帧编解码与拆帧；`plotendpoints` 端点清单 JSON；`plotpaths` 可执行文件与数据目录；`jsonstore` 统一 JSON 读写与设置导入导出；`translation` 界面语言；`dialog` 独立顶层对话框基类（拖动/缩放不影响主界面）；`jlinkdevicelist` / `jlinkpaths` J-Link 支持 |
 | `plot/server/` | 主程序侧：`PlotServer` 管理每条管道的服务端、系列、热数据与重连补发；`PlotLauncher` 拉起和回收 `rts-plot` 进程 |
 | `plot/viewer/` | 曲线查看器：`PlotClient` 连接与协议处理；`SampleTable` 采样存储；`PlotCanvas` 绘图；`PlotWindow` 窗口与侧栏；`EndpointDialog` 手动选择端点 |
@@ -104,11 +107,12 @@ applyTo: "**"
 ### ARM Memory Analyzer
 
 - `ArmMemoryAnalyzerPanel` 接收 ELF 与 MAP 文件路径，配置保存在
-  `<数据目录>/settings/arm_memory_analyzer.json`。
-- `BuildAnalysis::analyze()` 复用 `Elf32` 解析 ELF 的节表和符号表，过滤非 `SHF_ALLOC` 节、
+  `<数据目录>/settings/arm_memory_analyzer.json`。界面通过 `rts-analyzer-cli` 静态库直接调用
+  `MemCli::analyze()`，与 `rts-mem-analyzer` 命令行版共用同一套纯 C++ 解析核心。
+- `MemCli::analyze()` 解析 ELF 的节表、符号表和 `PT_LOAD` 程序头，过滤非 `SHF_ALLOC` 节、
   `STT_SECTION`/`STT_FILE` 与 ARM `$` 映射符号，并按节属性划分 Text/Data/BSS
   （不可写节归 Text，可写 NOBITS 归 BSS，其余可写节归 Data）；Thumb 函数符号地址会清除 bit0。
-- `BuildAnalysis::parseMap()` 同时支持两种常见链接器 MAP：
+- `MemCli::parseMap()` 同时支持两种常见链接器 MAP：
   - GNU ld：`Memory Configuration`（区域名、起始、长度、属性）、输入节到目标文件的范围映射
     （含换行写法的长节名与 `(size before relaxing)` 后缀）、输出节的 `load address`
     以及符号行；

@@ -1,7 +1,7 @@
 #ifndef ARMMEMORYANALYZERPANEL_H
 #define ARMMEMORYANALYZERPANEL_H
 
-#include "analyzer/buildanalysis.h"
+#include "analyzer/cli/analysis.h"
 
 #include <QWidget>
 
@@ -51,7 +51,7 @@ private:
     QTreeWidget *m_layoutTree = nullptr;
     QTreeWidget *m_fileTree = nullptr;
 
-    BuildAnalysis::BuildAnalysis m_analysis;
+    MemCli::BuildAnalysis m_analysis;
     bool m_hasAnalysis = false;
     bool m_loading = false;
     bool m_updatingTree = false;

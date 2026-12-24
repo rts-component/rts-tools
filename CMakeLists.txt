@@ -44,23 +44,14 @@ target_include_directories(rts-common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(rts-common PUBLIC Qt::Core Qt::Gui)
 rts_enable_warnings(rts-common)
 
-# ARM Memory Analyzer 的纯解析/统计逻辑（ELF/AXF、DWARF、MAP），不依赖界面
-add_library(rts-analyzer STATIC
-    analyzer/buildanalysis.cpp
-    analyzer/buildanalysis.h
-    flash/elf32.cpp
-    flash/elf32.h
-    flash/dwarf.cpp
-    flash/dwarf.h
-)
-target_include_directories(rts-analyzer PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(rts-analyzer PUBLIC Qt::Core)
-rts_enable_warnings(rts-analyzer)
-
 # ARM Flash 烧录的非界面部分：FLM/固件解析、GDB 探针、算法执行；单元测试也链接它
 add_library(rts-flash STATIC
     flash/armdebug.cpp
     flash/armdebug.h
+    flash/dwarf.cpp
+    flash/dwarf.h
+    flash/elf32.cpp
+    flash/elf32.h
     flash/flmfile.cpp
     flash/flmfile.h
     flash/firmwareimage.cpp
@@ -76,7 +67,7 @@ add_library(rts-flash STATIC
     flash/flashworker.h
 )
 target_include_directories(rts-flash PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(rts-flash PUBLIC Qt::Core Qt::Network rts-common rts-analyzer)
+target_link_libraries(rts-flash PUBLIC Qt::Core Qt::Network rts-common)
 rts_enable_warnings(rts-flash)
 
 qt_add_executable(rts-tools
@@ -136,8 +127,8 @@ qt_add_executable(rts-tools
     plot/server/plotlauncher.h
 )
 
-# 命令行版 ARM Memory Analyzer：供 VS Code 插件等外部工具调用。
-# 纯标准 C++（不使用 Qt），生成的可执行文件不链接任何 Qt 库，方便单独分发。
+# ARM Memory Analyzer 的纯标准 C++ 分析核心，界面版与命令行版共用。
+# 不依赖 Qt，生成的可执行文件也不链接任何 Qt 库，方便单独分发。
 add_library(rts-analyzer-cli STATIC
     analyzer/cli/analysis.cpp
     analyzer/cli/analysis.h
@@ -250,6 +241,7 @@ qt_add_translations(
 target_link_libraries(rts-tools
     PRIVATE
         rts-flash
+        rts-analyzer-cli
         Qt::Core
         Qt::Widgets
         Qt::SerialPort

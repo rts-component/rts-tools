@@ -84,9 +84,8 @@ rts_add_flash_test(test_flmfile test_flmfile.cpp)
 rts_add_flash_test(test_armdebug test_armdebug.cpp)
 rts_add_flash_test(test_flashalgo test_flashalgo.cpp)
 rts_add_flash_test(test_gdbremoteprobe test_gdbremoteprobe.cpp)
-rts_add_flash_test(test_buildanalysis test_buildanalysis.cpp)
 
-# 命令行版 ARM Memory Analyzer 的纯标准 C++ 分析核心（测试本身也不依赖 Qt）
+# ARM Memory Analyzer 的纯标准 C++ 分析核心（GUI 与命令行版共用；测试本身也不依赖 Qt）
 add_executable(test_mem_analyzer_cli test_mem_analyzer_cli.cpp)
 target_link_libraries(test_mem_analyzer_cli PRIVATE rts-analyzer-cli)
 target_include_directories(test_mem_analyzer_cli PRIVATE ${PROJECT_SOURCE_DIR})

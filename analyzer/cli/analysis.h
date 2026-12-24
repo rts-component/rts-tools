@@ -6,7 +6,7 @@
 #include <vector>
 
 // ARM Memory Analyzer 的纯解析/统计逻辑（ELF/AXF、DWARF、MAP），
-// 与 GUI 版的 BuildAnalysis 保持相同的分析结果，但不依赖 Qt。
+// 界面版与命令行版共用，不依赖 Qt。
 namespace MemCli {
 
 enum class SymbolKind {
