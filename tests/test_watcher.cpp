@@ -1,4 +1,4 @@
-#include "flash/armdebug.h"
+#include "watcher/watcher.h"
 #include "elfbuilder.h"
 
 #include <QtTest>
@@ -332,7 +332,7 @@ Elf32 buildTypedElf()
 
 } // namespace
 
-class TestArmDebug : public QObject
+class TestWatcher : public QObject
 {
     Q_OBJECT
 
@@ -346,7 +346,7 @@ private slots:
     void extractsFirmwareFingerprint();
 };
 
-void TestArmDebug::extractsDataSymbolsFromElf()
+void TestWatcher::extractsDataSymbolsFromElf()
 {
     const Elf32 elf = buildDebugElf();
     const ElfSymbol *gvar = elf.findSymbol(QStringLiteral("g_var"));
@@ -366,7 +366,7 @@ void TestArmDebug::extractsDataSymbolsFromElf()
     QVERIFY(symbols.at(0).key() != symbols.at(1).key());
 }
 
-void TestArmDebug::formatsValues()
+void TestWatcher::formatsValues()
 {
     QCOMPARE(formatDebugValue(QByteArray(1, 'A'), DebugValueFormat::Char), QStringLiteral("A"));
     QCOMPARE(formatDebugValue(QByteArray(1, '\x07'), DebugValueFormat::Char),
@@ -389,7 +389,7 @@ void TestArmDebug::formatsValues()
              QStringLiteral("--"));
 }
 
-void TestArmDebug::convertsNumericValues()
+void TestWatcher::convertsNumericValues()
 {
     double value = 0;
     QVERIFY(debugValueToNumber(QByteArray::fromHex("ff"), &value));
@@ -402,7 +402,7 @@ void TestArmDebug::convertsNumericValues()
     QVERIFY(!debugValueToNumber(QByteArray(9, '\0'), &value));
 }
 
-void TestArmDebug::formatNamesRoundTrip()
+void TestWatcher::formatNamesRoundTrip()
 {
     const QList<DebugValueFormat> formats = {
         DebugValueFormat::Char, DebugValueFormat::String, DebugValueFormat::Decimal,
@@ -417,7 +417,7 @@ void TestArmDebug::formatNamesRoundTrip()
     QVERIFY(debugFormatIsNumeric(DebugValueFormat::Hex));
 }
 
-void TestArmDebug::parsesDwarfTypes()
+void TestWatcher::parsesDwarfTypes()
 {
     const Elf32 elf = buildTypedElf();
     const DwarfTypeIndex index = parseDwarfTypes(elf);
@@ -491,7 +491,7 @@ void TestArmDebug::parsesDwarfTypes()
     QVERIFY(debugTypeIsNumeric(enumeration, 1));
 }
 
-void TestArmDebug::formatsByDwarfType()
+void TestWatcher::formatsByDwarfType()
 {
     DebugTypeInfo signedType;
     signedType.kind = DebugTypeKind::Scalar;
@@ -534,7 +534,7 @@ void TestArmDebug::formatsByDwarfType()
              QStringLiteral("0b00000000000000000000000000000101"));
 }
 
-void TestArmDebug::extractsFirmwareFingerprint()
+void TestWatcher::extractsFirmwareFingerprint()
 {
     QByteArray flash(80, '\0');
     for (int i = 0; i < flash.size(); ++i)
@@ -550,7 +550,7 @@ void TestArmDebug::extractsFirmwareFingerprint()
     Elf32 elf;
     QString error;
     QVERIFY(Elf32::parse(bytes, &elf, &error));
-    const ArmDebugImageFingerprint fingerprint = debugFirmwareFingerprint(elf);
+    const WatcherImageFingerprint fingerprint = debugFirmwareFingerprint(elf);
     QCOMPARE(fingerprint.address, quint32(0x08000000));
     QCOMPARE(fingerprint.bytes, flash.left(64));
 
@@ -560,5 +560,5 @@ void TestArmDebug::extractsFirmwareFingerprint()
     QVERIFY(debugFirmwareFingerprint(elf).bytes.isEmpty());
 }
 
-QTEST_MAIN(TestArmDebug)
-#include "test_armdebug.moc"
+QTEST_MAIN(TestWatcher)
+#include "test_watcher.moc"

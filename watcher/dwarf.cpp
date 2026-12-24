@@ -1,4 +1,4 @@
-#include "flash/dwarf.h"
+#include "watcher/dwarf.h"
 
 #include <QSet>
 #include <QStringList>

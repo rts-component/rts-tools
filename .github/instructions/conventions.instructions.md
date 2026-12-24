@@ -16,9 +16,9 @@ applyTo: "**"
 ## 分层与可测试性
 
 - 纯逻辑（解析、校验、编解码、配置模型、协议执行）与 Qt Widgets 分离，放入
-  `rts-common`、`rts-flash`、`rts-flasher-cli`、`rts-analyzer-cli` 或独立无界面类，便于单元测试直接链接。
+  `rts-common`、`rts-watcher`、`rts-flasher-cli`、`rts-analyzer-cli` 或独立无界面类，便于单元测试直接链接。
   `rts-flasher-cli` 与 `rts-analyzer-cli` 是纯标准 C++ 核心，不能引入 Qt 头文件或链接 Qt 库。
-- UI 类（`SerialPanel`、`UnpackPanel`、`PackPanel`、`FlasherPanel`、`ArmDebugPanel`、
+- UI 类（`SerialPanel`、`UnpackPanel`、`PackPanel`、`FlasherPanel`、`WatcherPanel`、
   `ArmMemoryAnalyzerPanel`、`PlotWindow` 等）只负责输入校验、状态展示和调度。
 - 共用能力优先放入 `common/`，不要在 `app/` 与 `plot/` 中重复实现。
 

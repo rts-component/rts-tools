@@ -1,9 +1,9 @@
-#include "flash/armdebugpanel.h"
+#include "watcher/watcherpanel.h"
 
 #include "common/jlinkdevicelist.h"
 #include "common/jsonstore.h"
-#include "flash/armdebugselectdialog.h"
-#include "flash/elf32.h"
+#include "watcher/watcherselectdialog.h"
+#include "watcher/elf32.h"
 #include "plot/server/plotlauncher.h"
 #include "plot/server/plotserver.h"
 
@@ -45,11 +45,11 @@ enum Column {
     ColumnCount,
 };
 
-constexpr const char *kGroupKey = "armdebug";
+constexpr const char *kGroupKey = "watcher";
 
 QString configPath()
 {
-    return JsonStore::settingsPath(QStringLiteral("arm_debug.json"));
+    return JsonStore::settingsPath(QStringLiteral("watcher.json"));
 }
 
 const QColor kSeriesColors[] = {
@@ -70,12 +70,12 @@ quint32 stableHash(const QString &text)
 
 } // namespace
 
-ArmDebugPanel::ArmDebugPanel(QWidget *parent)
+WatcherPanel::WatcherPanel(QWidget *parent)
     : QWidget(parent)
 {
-    qRegisterMetaType<ArmDebugRequest>("ArmDebugRequest");
-    qRegisterMetaType<ArmDebugValue>("ArmDebugValue");
-    qRegisterMetaType<QVector<ArmDebugValue>>("QVector<ArmDebugValue>");
+    qRegisterMetaType<WatcherRequest>("WatcherRequest");
+    qRegisterMetaType<WatcherValue>("WatcherValue");
+    qRegisterMetaType<QVector<WatcherValue>>("QVector<WatcherValue>");
 
     m_elfLabel = new QLabel(this);
     m_elfEdit = new QLineEdit(this);
@@ -174,20 +174,20 @@ ArmDebugPanel::ArmDebugPanel(QWidget *parent)
     layout->addWidget(m_table, 1);
 
     m_thread = new QThread(this);
-    m_worker = new ArmDebugWorker;
+    m_worker = new WatcherWorker;
     m_worker->moveToThread(m_thread);
     connect(m_thread, &QThread::finished, m_worker, &QObject::deleteLater);
-    connect(this, &ArmDebugPanel::startRequested, m_worker, &ArmDebugWorker::run);
-    connect(m_worker, &ArmDebugWorker::connected, this, &ArmDebugPanel::onConnected);
-    connect(m_worker, &ArmDebugWorker::failed, this, &ArmDebugPanel::onFailed);
-    connect(m_worker, &ArmDebugWorker::firmwareMismatch, this,
-            &ArmDebugPanel::onFirmwareMismatch);
-    connect(m_worker, &ArmDebugWorker::valuesUpdated, this, &ArmDebugPanel::onValuesUpdated);
-    connect(m_worker, &ArmDebugWorker::finished, this, &ArmDebugPanel::onFinished);
+    connect(this, &WatcherPanel::startRequested, m_worker, &WatcherWorker::run);
+    connect(m_worker, &WatcherWorker::connected, this, &WatcherPanel::onConnected);
+    connect(m_worker, &WatcherWorker::failed, this, &WatcherPanel::onFailed);
+    connect(m_worker, &WatcherWorker::firmwareMismatch, this,
+            &WatcherPanel::onFirmwareMismatch);
+    connect(m_worker, &WatcherWorker::valuesUpdated, this, &WatcherPanel::onValuesUpdated);
+    connect(m_worker, &WatcherWorker::finished, this, &WatcherPanel::onFinished);
 
     loadConfig();
 
-    connect(m_browseButton, &QPushButton::clicked, this, &ArmDebugPanel::browseElf);
+    connect(m_browseButton, &QPushButton::clicked, this, &WatcherPanel::browseElf);
     connect(m_loadButton, &QPushButton::clicked, this, [this] { loadSymbolsFromFile(true); });
     connect(m_elfEdit, &QLineEdit::returnPressed, this, [this] { loadSymbolsFromFile(true); });
     connect(m_probeCombo, &QComboBox::currentIndexChanged, this, [this] {
@@ -214,16 +214,16 @@ ArmDebugPanel::ArmDebugPanel(QWidget *parent)
         if (!m_loading)
             saveConfig();
     });
-    connect(m_connectButton, &QPushButton::clicked, this, &ArmDebugPanel::toggleConnection);
-    connect(m_selectButton, &QPushButton::clicked, this, &ArmDebugPanel::openSymbolDialog);
-    connect(m_plotButton, &QPushButton::clicked, this, &ArmDebugPanel::startPlotting);
+    connect(m_connectButton, &QPushButton::clicked, this, &WatcherPanel::toggleConnection);
+    connect(m_selectButton, &QPushButton::clicked, this, &WatcherPanel::openSymbolDialog);
+    connect(m_plotButton, &QPushButton::clicked, this, &WatcherPanel::startPlotting);
     connect(m_table, &QTableWidget::itemChanged, this, [this](QTableWidgetItem *item) {
         if (m_updatingTable || !item)
             return;
         onTableItemChanged(item);
     });
     connect(m_table, &QTableWidget::customContextMenuRequested, this,
-            &ArmDebugPanel::showTableContextMenu);
+            &WatcherPanel::showTableContextMenu);
 
     m_thread->start();
 
@@ -237,7 +237,7 @@ ArmDebugPanel::ArmDebugPanel(QWidget *parent)
     syncPlotGroups();
 }
 
-ArmDebugPanel::~ArmDebugPanel()
+WatcherPanel::~WatcherPanel()
 {
     saveConfig();
     if (m_worker)
@@ -253,22 +253,22 @@ ArmDebugPanel::~ArmDebugPanel()
         m_plotServer->syncSeriesFor(QString::fromLatin1(kGroupKey), {});
 }
 
-void ArmDebugPanel::setPlotBackend(PlotServer *server, PlotLauncher *launcher)
+void WatcherPanel::setPlotBackend(PlotServer *server, PlotLauncher *launcher)
 {
     m_plotServer = server;
     m_plotLauncher = launcher;
     if (m_plotServer) {
         connect(m_plotServer, &PlotServer::seriesColorChanged, this,
-                &ArmDebugPanel::onSeriesColorChanged, Qt::UniqueConnection);
+                &WatcherPanel::onSeriesColorChanged, Qt::UniqueConnection);
         syncPlotGroups();
     }
     if (m_plotLauncher) {
-        connect(m_plotLauncher, &PlotLauncher::viewerClosed, this, &ArmDebugPanel::onViewerClosed,
+        connect(m_plotLauncher, &PlotLauncher::viewerClosed, this, &WatcherPanel::onViewerClosed,
                 Qt::UniqueConnection);
     }
 }
 
-void ArmDebugPanel::browseElf()
+void WatcherPanel::browseElf()
 {
     const QString path = QFileDialog::getOpenFileName(
             this, tr("Select ELF/AXF file"), m_elfEdit->text(),
@@ -279,12 +279,12 @@ void ArmDebugPanel::browseElf()
     loadSymbolsFromFile(true);
 }
 
-void ArmDebugPanel::loadSymbolsFromFile(bool warnOnError)
+void WatcherPanel::loadSymbolsFromFile(bool warnOnError)
 {
     const QString path = m_elfEdit->text().trimmed();
     auto fail = [this, warnOnError](const QString &message) {
         if (warnOnError)
-            QMessageBox::warning(this, tr("ARM Debug"), message);
+            QMessageBox::warning(this, tr("Watcher"), message);
         return false;
     };
     if (path.isEmpty()) {
@@ -367,7 +367,7 @@ void ArmDebugPanel::loadSymbolsFromFile(bool warnOnError)
     saveConfig();
 }
 
-int ArmDebugPanel::appendEntry(const Entry &entry)
+int WatcherPanel::appendEntry(const Entry &entry)
 {
     const int index = m_entries.size();
     m_entries.append(entry);
@@ -376,7 +376,7 @@ int ArmDebugPanel::appendEntry(const Entry &entry)
     return index;
 }
 
-void ArmDebugPanel::initializePointerTarget(int entryIndex)
+void WatcherPanel::initializePointerTarget(int entryIndex)
 {
     if (entryIndex < 0 || entryIndex >= m_entries.size())
         return;
@@ -390,7 +390,7 @@ void ArmDebugPanel::initializePointerTarget(int entryIndex)
     }
 }
 
-bool ArmDebugPanel::applyPointerLiveValue(int entryIndex, const QByteArray &bytes)
+bool WatcherPanel::applyPointerLiveValue(int entryIndex, const QByteArray &bytes)
 {
     if (entryIndex < 0 || entryIndex >= m_entries.size())
         return false;
@@ -413,7 +413,7 @@ bool ArmDebugPanel::applyPointerLiveValue(int entryIndex, const QByteArray &byte
     return setTarget(0);
 }
 
-bool ArmDebugPanel::parsePointerTarget(const QByteArray &bytes, quint32 *address)
+bool WatcherPanel::parsePointerTarget(const QByteArray &bytes, quint32 *address)
 {
     if (bytes.isEmpty() || bytes.size() > 8)
         return false;
@@ -425,19 +425,19 @@ bool ArmDebugPanel::parsePointerTarget(const QByteArray &bytes, quint32 *address
     return true;
 }
 
-bool ArmDebugPanel::validPointerTarget(quint32 address)
+bool WatcherPanel::validPointerTarget(quint32 address)
 {
     return address != 0 && address != 0xFFFFFFFFu;
 }
 
-QString ArmDebugPanel::formatAddress(quint32 address)
+QString WatcherPanel::formatAddress(quint32 address)
 {
     if (address == 0)
         return QStringLiteral("?");
     return QStringLiteral("0x%1").arg(address, 8, 16, QLatin1Char('0'));
 }
 
-quint32 ArmDebugPanel::arrayElementCount(const DebugTypeInfo &type)
+quint32 WatcherPanel::arrayElementCount(const DebugTypeInfo &type)
 {
     if (type.arrayCount > 0)
         return type.arrayCount;
@@ -446,7 +446,7 @@ quint32 ArmDebugPanel::arrayElementCount(const DebugTypeInfo &type)
     return 0;
 }
 
-bool ArmDebugPanel::typeHasChildren(const DebugTypeInfo &type, int depth)
+bool WatcherPanel::typeHasChildren(const DebugTypeInfo &type, int depth)
 {
     if (!type.isKnown() || depth > 8)
         return false;
@@ -460,12 +460,12 @@ bool ArmDebugPanel::typeHasChildren(const DebugTypeInfo &type, int depth)
     return false;
 }
 
-bool ArmDebugPanel::hasExpandableChildren(const Entry &entry) const
+bool WatcherPanel::hasExpandableChildren(const Entry &entry) const
 {
     return typeHasChildren(entry.symbol.typeInfo);
 }
 
-QString ArmDebugPanel::arrayIndexLabel(const DebugTypeInfo &type, quint32 index)
+QString WatcherPanel::arrayIndexLabel(const DebugTypeInfo &type, quint32 index)
 {
     if (type.dimensions.isEmpty() || type.dimensions.size() == 1)
         return QStringLiteral("[%1]").arg(index);
@@ -484,7 +484,7 @@ QString ArmDebugPanel::arrayIndexLabel(const DebugTypeInfo &type, quint32 index)
     return label;
 }
 
-void ArmDebugPanel::createChildren(int entryIndex)
+void WatcherPanel::createChildren(int entryIndex)
 {
     if (entryIndex < 0 || entryIndex >= m_entries.size())
         return;
@@ -580,7 +580,7 @@ void ArmDebugPanel::createChildren(int entryIndex)
     }
 }
 
-bool ArmDebugPanel::applyPendingState(int entryIndex)
+bool WatcherPanel::applyPendingState(int entryIndex)
 {
     if (entryIndex < 0 || entryIndex >= m_entries.size())
         return false;
@@ -605,7 +605,7 @@ bool ArmDebugPanel::applyPendingState(int entryIndex)
     return true;
 }
 
-bool ArmDebugPanel::hasPendingBelow(const QString &key) const
+bool WatcherPanel::hasPendingBelow(const QString &key) const
 {
     const QString prefix = key + QLatin1Char('/');
     for (auto it = m_restoreStates.cbegin(); it != m_restoreStates.cend(); ++it) {
@@ -615,7 +615,7 @@ bool ArmDebugPanel::hasPendingBelow(const QString &key) const
     return false;
 }
 
-void ArmDebugPanel::collectSelectedEntries(const QVector<int> &roots, QVector<int> *out) const
+void WatcherPanel::collectSelectedEntries(const QVector<int> &roots, QVector<int> *out) const
 {
     if (!out)
         return;
@@ -629,7 +629,7 @@ void ArmDebugPanel::collectSelectedEntries(const QVector<int> &roots, QVector<in
     }
 }
 
-void ArmDebugPanel::updateCountLabel()
+void WatcherPanel::updateCountLabel()
 {
     if (!m_countLabel)
         return;
@@ -638,7 +638,7 @@ void ArmDebugPanel::updateCountLabel()
                                   .arg(m_rootEntries.size()));
 }
 
-void ArmDebugPanel::buildSelectedTable()
+void WatcherPanel::buildSelectedTable()
 {
     if (!m_table)
         return;
@@ -688,7 +688,7 @@ void ArmDebugPanel::buildSelectedTable()
     updateCountLabel();
 }
 
-void ArmDebugPanel::applySymbolSelection(const QSet<QString> &selectedKeys)
+void WatcherPanel::applySymbolSelection(const QSet<QString> &selectedKeys)
 {
     if (m_plotActive)
         return;
@@ -713,7 +713,7 @@ void ArmDebugPanel::applySymbolSelection(const QSet<QString> &selectedKeys)
     saveConfig();
 }
 
-void ArmDebugPanel::showTableContextMenu(const QPoint &pos)
+void WatcherPanel::showTableContextMenu(const QPoint &pos)
 {
     const QModelIndex index = m_table->indexAt(pos);
     if (!index.isValid())
@@ -730,11 +730,11 @@ void ArmDebugPanel::showTableContextMenu(const QPoint &pos)
     QMenu menu(this);
     QAction *removeAction = menu.addAction(tr("Delete"));
     removeAction->setEnabled(!m_plotActive);
-    connect(removeAction, &QAction::triggered, this, &ArmDebugPanel::removeSelectedTableRows);
+    connect(removeAction, &QAction::triggered, this, &WatcherPanel::removeSelectedTableRows);
     menu.exec(m_table->viewport()->mapToGlobal(pos));
 }
 
-void ArmDebugPanel::removeSelectedTableRows()
+void WatcherPanel::removeSelectedTableRows()
 {
     if (!m_table || !m_table->selectionModel())
         return;
@@ -772,19 +772,19 @@ void ArmDebugPanel::removeSelectedTableRows()
     saveConfig();
 }
 
-void ArmDebugPanel::openSymbolDialog()
+void WatcherPanel::openSymbolDialog()
 {
     if (m_entries.isEmpty()) {
-        QMessageBox::information(this, tr("ARM Debug"), tr("Load an ELF or AXF file first"));
+        QMessageBox::information(this, tr("Watcher"), tr("Load an ELF or AXF file first"));
         return;
     }
-    ArmDebugSelectDialog dialog(this, this);
+    WatcherSelectDialog dialog(this, this);
     if (dialog.exec() != QDialog::Accepted)
         return;
     applySymbolSelection(dialog.selectedKeys());
 }
 
-void ArmDebugPanel::clearValues()
+void WatcherPanel::clearValues()
 {
     for (Entry &entry : m_entries) {
         entry.lastBytes.clear();
@@ -796,12 +796,12 @@ void ArmDebugPanel::clearValues()
         updateValueDisplay(entryIndex);
 }
 
-bool ArmDebugPanel::isDapLink() const
+bool WatcherPanel::isDapLink() const
 {
     return m_probeCombo->currentData().toBool();
 }
 
-void ArmDebugPanel::updateProbeFields()
+void WatcherPanel::updateProbeFields()
 {
     const bool dap = isDapLink();
     m_chipLabel->setVisible(!dap);
@@ -811,7 +811,7 @@ void ArmDebugPanel::updateProbeFields()
     m_chipRefreshButton->setEnabled(!dap && !m_busy && !m_deviceList->isRefreshing());
 }
 
-void ArmDebugPanel::updateConnectionWidgets()
+void WatcherPanel::updateConnectionWidgets()
 {
     updateProbeFields();
     m_probeCombo->setEnabled(!m_busy);
@@ -820,7 +820,7 @@ void ArmDebugPanel::updateConnectionWidgets()
     m_connectButton->setEnabled(!m_stopping);
 }
 
-void ArmDebugPanel::updateStatusText()
+void WatcherPanel::updateStatusText()
 {
     if (m_stopping)
         m_statusLabel->setText(tr("Disconnecting..."));
@@ -838,7 +838,7 @@ void ArmDebugPanel::updateStatusText()
     m_statusLabel->setToolTip(m_lastError.isEmpty() ? m_firmwareWarning : m_lastError);
 }
 
-void ArmDebugPanel::toggleConnection()
+void WatcherPanel::toggleConnection()
 {
     if (m_busy) {
         m_stopping = true;
@@ -849,7 +849,7 @@ void ArmDebugPanel::toggleConnection()
         return;
     }
     if (!isDapLink() && m_chipEdit->text().trimmed().isEmpty()) {
-        QMessageBox::warning(this, tr("ARM Debug"),
+        QMessageBox::warning(this, tr("Watcher"),
                              tr("Enter the chip name (for example STM32F103C8)"));
         return;
     }
@@ -869,7 +869,7 @@ void ArmDebugPanel::toggleConnection()
     }
     updateWorkerSymbols();
 
-    ArmDebugRequest request;
+    WatcherRequest request;
     request.dapLink = isDapLink();
     request.device = m_chipEdit->text().trimmed();
     request.speedKHz = m_speedCombo->currentData().toInt();
@@ -878,7 +878,7 @@ void ArmDebugPanel::toggleConnection()
     emit startRequested(request);
 }
 
-void ArmDebugPanel::onConnected()
+void WatcherPanel::onConnected()
 {
     m_connected = true;
     m_stopping = false;
@@ -887,15 +887,15 @@ void ArmDebugPanel::onConnected()
     updateConnectionWidgets();
 }
 
-void ArmDebugPanel::onFailed(const QString &message)
+void WatcherPanel::onFailed(const QString &message)
 {
     m_connected = false;
     m_lastError = message;
     updateStatusText();
-    QMessageBox::warning(this, tr("ARM Debug"), message);
+    QMessageBox::warning(this, tr("Watcher"), message);
 }
 
-void ArmDebugPanel::onFirmwareMismatch(quint32 address, const QByteArray &expected,
+void WatcherPanel::onFirmwareMismatch(quint32 address, const QByteArray &expected,
                                        const QByteArray &actual)
 {
     m_firmwareWarning = tr("Target flash at 0x%1 does not match the loaded ELF "
@@ -907,7 +907,7 @@ void ArmDebugPanel::onFirmwareMismatch(quint32 address, const QByteArray &expect
     updateStatusText();
 }
 
-void ArmDebugPanel::onFinished()
+void WatcherPanel::onFinished()
 {
     m_busy = false;
     m_connected = false;
@@ -917,11 +917,11 @@ void ArmDebugPanel::onFinished()
     updateConnectionWidgets();
 }
 
-void ArmDebugPanel::onValuesUpdated(const QVector<ArmDebugValue> &values)
+void WatcherPanel::onValuesUpdated(const QVector<WatcherValue> &values)
 {
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     bool needWorkerUpdate = false;
-    for (const ArmDebugValue &value : values) {
+    for (const WatcherValue &value : values) {
         const int entryIndex = m_entryByKey.value(value.key, -1);
         if (entryIndex < 0 || entryIndex >= m_entries.size())
             continue;
@@ -957,7 +957,7 @@ void ArmDebugPanel::onValuesUpdated(const QVector<ArmDebugValue> &values)
         updateWorkerSymbols();
 }
 
-void ArmDebugPanel::onTableItemChanged(QTableWidgetItem *item)
+void WatcherPanel::onTableItemChanged(QTableWidgetItem *item)
 {
     if (!item || (item->column() != RefreshColumn && item->column() != PlotColumn))
         return;
@@ -971,7 +971,7 @@ void ArmDebugPanel::onTableItemChanged(QTableWidgetItem *item)
         onPlotToggled(entryIndex, item->checkState() == Qt::Checked);
 }
 
-void ArmDebugPanel::onFormatChanged(int entryIndex, DebugValueFormat format)
+void WatcherPanel::onFormatChanged(int entryIndex, DebugValueFormat format)
 {
     if (entryIndex < 0 || entryIndex >= m_entries.size())
         return;
@@ -991,7 +991,7 @@ void ArmDebugPanel::onFormatChanged(int entryIndex, DebugValueFormat format)
     saveConfig();
 }
 
-void ArmDebugPanel::onRefreshToggled(int entryIndex, bool checked)
+void WatcherPanel::onRefreshToggled(int entryIndex, bool checked)
 {
     if (entryIndex < 0 || entryIndex >= m_entries.size())
         return;
@@ -1023,7 +1023,7 @@ void ArmDebugPanel::onRefreshToggled(int entryIndex, bool checked)
     saveConfig();
 }
 
-void ArmDebugPanel::onPlotToggled(int entryIndex, bool checked)
+void WatcherPanel::onPlotToggled(int entryIndex, bool checked)
 {
     if (entryIndex < 0 || entryIndex >= m_entries.size())
         return;
@@ -1049,7 +1049,7 @@ void ArmDebugPanel::onPlotToggled(int entryIndex, bool checked)
     saveConfig();
 }
 
-void ArmDebugPanel::onSeriesColorChanged(const QString &seriesKey, const QColor &color)
+void WatcherPanel::onSeriesColorChanged(const QString &seriesKey, const QColor &color)
 {
     for (Entry &entry : m_entries) {
         if (!entry.refresh || !entry.plot || plotKeyFor(entry) != seriesKey)
@@ -1060,7 +1060,7 @@ void ArmDebugPanel::onSeriesColorChanged(const QString &seriesKey, const QColor 
     }
 }
 
-void ArmDebugPanel::onViewerClosed(const QString &groupKey)
+void WatcherPanel::onViewerClosed(const QString &groupKey)
 {
     if (groupKey != QString::fromLatin1(kGroupKey))
         return;
@@ -1074,7 +1074,7 @@ void ArmDebugPanel::onViewerClosed(const QString &groupKey)
     updatePlotButton();
 }
 
-void ArmDebugPanel::updateRowWidgets(int entryIndex)
+void WatcherPanel::updateRowWidgets(int entryIndex)
 {
     if (entryIndex < 0 || entryIndex >= m_entries.size())
         return;
@@ -1143,7 +1143,7 @@ void ArmDebugPanel::updateRowWidgets(int entryIndex)
     updateValueDisplay(entryIndex);
 }
 
-void ArmDebugPanel::updateValueDisplay(int entryIndex)
+void WatcherPanel::updateValueDisplay(int entryIndex)
 {
     if (entryIndex < 0 || entryIndex >= m_entries.size())
         return;
@@ -1170,7 +1170,7 @@ void ArmDebugPanel::updateValueDisplay(int entryIndex)
     m_updatingTable = old;
 }
 
-void ArmDebugPanel::updateTreeAddresses(int entryIndex)
+void WatcherPanel::updateTreeAddresses(int entryIndex)
 {
     if (entryIndex < 0 || entryIndex >= m_entries.size())
         return;
@@ -1181,7 +1181,7 @@ void ArmDebugPanel::updateTreeAddresses(int entryIndex)
         updateTreeAddresses(child);
 }
 
-void ArmDebugPanel::updateSubtreeAddresses(int entryIndex)
+void WatcherPanel::updateSubtreeAddresses(int entryIndex)
 {
     if (entryIndex < 0 || entryIndex >= m_entries.size())
         return;
@@ -1202,7 +1202,7 @@ void ArmDebugPanel::updateSubtreeAddresses(int entryIndex)
     }
 }
 
-void ArmDebugPanel::clearDescendantValues(int entryIndex)
+void WatcherPanel::clearDescendantValues(int entryIndex)
 {
     if (entryIndex < 0 || entryIndex >= m_entries.size())
         return;
@@ -1225,7 +1225,7 @@ void ArmDebugPanel::clearDescendantValues(int entryIndex)
     }
 }
 
-bool ArmDebugPanel::hasRefreshingDescendant(int entryIndex) const
+bool WatcherPanel::hasRefreshingDescendant(int entryIndex) const
 {
     if (entryIndex < 0 || entryIndex >= m_entries.size())
         return false;
@@ -1239,7 +1239,7 @@ bool ArmDebugPanel::hasRefreshingDescendant(int entryIndex) const
     return false;
 }
 
-void ArmDebugPanel::updateFormatComboTexts()
+void WatcherPanel::updateFormatComboTexts()
 {
     for (int entryIndex : std::as_const(m_selectedEntries)) {
         const int row = m_selectedRows.value(entryIndex, -1);
@@ -1255,7 +1255,7 @@ void ArmDebugPanel::updateFormatComboTexts()
     }
 }
 
-QString ArmDebugPanel::formatLabel(DebugValueFormat format) const
+QString WatcherPanel::formatLabel(DebugValueFormat format) const
 {
     switch (format) {
     case DebugValueFormat::Char:
@@ -1272,11 +1272,11 @@ QString ArmDebugPanel::formatLabel(DebugValueFormat format) const
     return QString();
 }
 
-void ArmDebugPanel::updateWorkerSymbols()
+void WatcherPanel::updateWorkerSymbols()
 {
     if (!m_worker)
         return;
-    QVector<ArmDebugSymbolRequest> requests;
+    QVector<WatcherSymbolRequest> requests;
     for (int entryIndex = 0; entryIndex < m_entries.size(); ++entryIndex) {
         const Entry &entry = m_entries.at(entryIndex);
         const bool isPointer = entry.symbol.typeInfo.kind == DebugTypeKind::Pointer;
@@ -1284,7 +1284,7 @@ void ArmDebugPanel::updateWorkerSymbols()
                 || (isPointer && hasRefreshingDescendant(entryIndex));
         if (!needed || entry.symbol.size == 0 || entry.symbol.address == 0)
             continue;
-        ArmDebugSymbolRequest request;
+        WatcherSymbolRequest request;
         request.key = entry.key;
         request.address = entry.symbol.address;
         request.size = entry.symbol.size;
@@ -1293,7 +1293,7 @@ void ArmDebugPanel::updateWorkerSymbols()
     m_worker->setSymbols(requests);
 }
 
-bool ArmDebugPanel::isSelectable(const Entry &entry)
+bool WatcherPanel::isSelectable(const Entry &entry)
 {
     if (entry.symbol.size == 0)
         return false;
@@ -1305,25 +1305,25 @@ bool ArmDebugPanel::isSelectable(const Entry &entry)
             || type.kind == DebugTypeKind::Pointer;
 }
 
-bool ArmDebugPanel::canPlot(const Entry &entry)
+bool WatcherPanel::canPlot(const Entry &entry)
 {
     return entry.symbol.size >= 1 && entry.symbol.size <= 8
             && debugTypeIsNumeric(entry.symbol.typeInfo, entry.symbol.size)
             && debugFormatIsNumeric(entry.format);
 }
 
-QString ArmDebugPanel::plotKeyFor(const Entry &entry) const
+QString WatcherPanel::plotKeyFor(const Entry &entry) const
 {
     return QString::fromLatin1(kGroupKey) + QLatin1Char(':') + entry.key;
 }
 
-QColor ArmDebugPanel::colorForKey(const QString &key) const
+QColor WatcherPanel::colorForKey(const QString &key) const
 {
     const int count = int(sizeof(kSeriesColors) / sizeof(kSeriesColors[0]));
     return kSeriesColors[stableHash(key) % quint32(count)];
 }
 
-void ArmDebugPanel::startPlotting()
+void WatcherPanel::startPlotting()
 {
     if (m_plotActive)
         return;
@@ -1333,7 +1333,7 @@ void ArmDebugPanel::startPlotting()
             keys.insert(entry.key);
     }
     if (keys.isEmpty()) {
-        QMessageBox::information(this, tr("ARM Debug"),
+        QMessageBox::information(this, tr("Watcher"),
                                  tr("Select at least one curve to plot"));
         updatePlotButton();
         return;
@@ -1346,7 +1346,7 @@ void ArmDebugPanel::startPlotting()
     updatePlotButton();
 }
 
-void ArmDebugPanel::updatePlotButton()
+void WatcherPanel::updatePlotButton()
 {
     if (m_selectButton)
         m_selectButton->setEnabled(!m_plotActive);
@@ -1370,7 +1370,7 @@ void ArmDebugPanel::updatePlotButton()
                                      : tr("Check Plot on at least one refreshed numeric symbol"));
 }
 
-void ArmDebugPanel::syncPlotGroups()
+void WatcherPanel::syncPlotGroups()
 {
     if (!m_plotServer)
         return;
@@ -1378,7 +1378,7 @@ void ArmDebugPanel::syncPlotGroups()
     if (m_plotActive && !m_activePlotKeys.isEmpty()) {
         PlotServer::GroupDefinition group;
         group.key = QString::fromLatin1(kGroupKey);
-        group.title = tr("ARM Debug");
+        group.title = tr("Watcher");
         for (const Entry &entry : std::as_const(m_entries)) {
             if (!m_activePlotKeys.contains(entry.key) || !entry.refresh || !canPlot(entry))
                 continue;
@@ -1396,7 +1396,7 @@ void ArmDebugPanel::syncPlotGroups()
     m_plotServer->syncSeriesFor(QString::fromLatin1(kGroupKey), groups);
 }
 
-void ArmDebugPanel::loadConfig()
+void WatcherPanel::loadConfig()
 {
     m_loading = true;
     m_pendingStates.clear();
@@ -1441,7 +1441,7 @@ void ArmDebugPanel::loadConfig()
     m_loading = false;
 }
 
-void ArmDebugPanel::saveConfig() const
+void WatcherPanel::saveConfig() const
 {
     if (m_loading)
         return;
@@ -1469,10 +1469,10 @@ void ArmDebugPanel::saveConfig() const
         symbols.append(saved);
     }
     object.insert(QStringLiteral("symbols"), symbols);
-    JsonStore::write(configPath(), QJsonDocument(object), "ARM debug setting");
+    JsonStore::write(configPath(), QJsonDocument(object), "Watcher setting");
 }
 
-void ArmDebugPanel::retranslateUi()
+void WatcherPanel::retranslateUi()
 {
     m_elfLabel->setText(tr("ELF/AXF file"));
     m_elfEdit->setPlaceholderText(tr("Path to .elf / .axf with symbols"));

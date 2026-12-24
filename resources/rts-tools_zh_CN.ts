@@ -2,75 +2,75 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN">
 <context>
-    <name>ArmDebugPanel</name>
+    <name>WatcherPanel</name>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="129"/>
-        <location filename="../flash/armdebugpanel.cpp" line="868"/>
+        <location filename="../watcher/watcherpanel.cpp" line="129"/>
+        <location filename="../watcher/watcherpanel.cpp" line="868"/>
         <source>Updating...</source>
         <translation>更新中...</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="129"/>
-        <location filename="../flash/armdebugpanel.cpp" line="868"/>
+        <location filename="../watcher/watcherpanel.cpp" line="129"/>
+        <location filename="../watcher/watcherpanel.cpp" line="868"/>
         <source>Update list</source>
         <translation>更新列表</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="258"/>
+        <location filename="../watcher/watcherpanel.cpp" line="258"/>
         <source>Select ELF/AXF file</source>
         <translation>选择 ELF/AXF 文件</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="259"/>
+        <location filename="../watcher/watcherpanel.cpp" line="259"/>
         <source>ELF / AXF (*.elf *.axf *.ELF *.AXF *.out);;All files (*)</source>
         <translation>ELF / AXF (*.elf *.axf *.ELF *.AXF *.out);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="271"/>
-        <location filename="../flash/armdebugpanel.cpp" line="485"/>
-        <location filename="../flash/armdebugpanel.cpp" line="525"/>
-        <location filename="../flash/armdebugpanel.cpp" line="789"/>
-        <source>ARM Debug</source>
-        <translation>ARM 调试</translation>
+        <location filename="../watcher/watcherpanel.cpp" line="271"/>
+        <location filename="../watcher/watcherpanel.cpp" line="485"/>
+        <location filename="../watcher/watcherpanel.cpp" line="525"/>
+        <location filename="../watcher/watcherpanel.cpp" line="789"/>
+        <source>Watcher</source>
+        <translation>Watcher</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="275"/>
+        <location filename="../watcher/watcherpanel.cpp" line="275"/>
         <source>Select an ELF or AXF file</source>
         <translation>请选择一个 ELF 或 AXF 文件</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="280"/>
+        <location filename="../watcher/watcherpanel.cpp" line="280"/>
         <source>Cannot open %1: %2</source>
         <translation>无法打开 %1：%2</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="342"/>
-        <location filename="../flash/armdebugpanel.cpp" line="874"/>
+        <location filename="../watcher/watcherpanel.cpp" line="342"/>
+        <location filename="../watcher/watcherpanel.cpp" line="874"/>
         <source>%1 symbols</source>
         <translation>%1 个符号</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="454"/>
+        <location filename="../watcher/watcherpanel.cpp" line="454"/>
         <source>Disconnect</source>
         <translation>断开</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="454"/>
+        <location filename="../watcher/watcherpanel.cpp" line="454"/>
         <source>Connect</source>
         <translation>连接</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="461"/>
+        <location filename="../watcher/watcherpanel.cpp" line="461"/>
         <source>Disconnecting...</source>
         <translation>正在断开...</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="463"/>
+        <location filename="../watcher/watcherpanel.cpp" line="463"/>
         <source>Error: %1</source>
         <translation>错误：%1</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="466"/>
+        <location filename="../watcher/watcherpanel.cpp" line="466"/>
         <source>Connected</source>
         <translation>已连接</translation>
     </message>
@@ -83,152 +83,152 @@
         <translation>目标 flash 地址 0x%1 的内容与加载的 ELF 不一致（ELF 为 %2，实际读取 %3）。请烧录由该 ELF 构建的固件，或加载与板上固件匹配的 ELF；当前显示的值可能来自另一个构建版本。</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="468"/>
+        <location filename="../watcher/watcherpanel.cpp" line="468"/>
         <source>Connecting...</source>
         <translation>连接中...</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="470"/>
+        <location filename="../watcher/watcherpanel.cpp" line="470"/>
         <source>Disconnected</source>
         <translation>已断开</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="486"/>
+        <location filename="../watcher/watcherpanel.cpp" line="486"/>
         <source>Enter the chip name (for example STM32F103C8)</source>
         <translation>请输入芯片名(例如 STM32F103C8)</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="677"/>
+        <location filename="../watcher/watcherpanel.cpp" line="677"/>
         <source>Draw this value as a curve in rts-plot</source>
         <translation>在 rts-plot 中把该值画成曲线</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="678"/>
+        <location filename="../watcher/watcherpanel.cpp" line="678"/>
         <source>Select the symbol and use a numeric format (up to 8 bytes) to plot</source>
         <translation>勾选该符号并选择数值格式（最多 8 字节）后可以画曲线</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="707"/>
+        <location filename="../watcher/watcherpanel.cpp" line="707"/>
         <source>Error</source>
         <translation>错误</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="733"/>
+        <location filename="../watcher/watcherpanel.cpp" line="733"/>
         <source>Char</source>
         <translation>字符</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="735"/>
+        <location filename="../watcher/watcherpanel.cpp" line="735"/>
         <source>String</source>
         <translation>字符串</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="737"/>
+        <location filename="../watcher/watcherpanel.cpp" line="737"/>
         <source>Decimal</source>
         <translation>十进制</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="739"/>
+        <location filename="../watcher/watcherpanel.cpp" line="739"/>
         <source>Binary</source>
         <translation>二进制</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="741"/>
+        <location filename="../watcher/watcherpanel.cpp" line="741"/>
         <source>Hex</source>
         <translation>十六进制</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="860"/>
+        <location filename="../watcher/watcherpanel.cpp" line="860"/>
         <source>ELF/AXF file</source>
         <translation>ELF/AXF 文件</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="861"/>
+        <location filename="../watcher/watcherpanel.cpp" line="861"/>
         <source>Path to .elf / .axf with symbols</source>
         <translation>带符号表的 .elf / .axf 文件路径</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="862"/>
+        <location filename="../watcher/watcherpanel.cpp" line="862"/>
         <source>Browse...</source>
         <translation>浏览...</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="863"/>
+        <location filename="../watcher/watcherpanel.cpp" line="863"/>
         <source>Load</source>
         <translation>加载</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="864"/>
+        <location filename="../watcher/watcherpanel.cpp" line="864"/>
         <source>Debug probe</source>
         <translation>调试探针</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="865"/>
+        <location filename="../watcher/watcherpanel.cpp" line="865"/>
         <source>SWD clock speed. Lower it if reading variables is unreliable</source>
         <translation>SWD 时钟频率。如果读取变量不稳定请降低频率</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="866"/>
+        <location filename="../watcher/watcherpanel.cpp" line="866"/>
         <source>Chip</source>
         <translation>芯片</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="867"/>
+        <location filename="../watcher/watcherpanel.cpp" line="867"/>
         <source>e.g. GD32C231F8P6TR, or Cortex-M23 if not listed</source>
         <translation>例如 GD32C231F8P6TR，不在列表中可填 Cortex-M23</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="869"/>
+        <location filename="../watcher/watcherpanel.cpp" line="869"/>
         <source>Get the supported device list from J-Link</source>
         <translation>从 J-Link 获取支持的芯片列表</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="870"/>
+        <location filename="../watcher/watcherpanel.cpp" line="870"/>
         <source>Refresh interval</source>
         <translation>刷新间隔</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="871"/>
+        <location filename="../watcher/watcherpanel.cpp" line="871"/>
         <source>How often the selected symbols are read from the target</source>
         <translation>从目标读取所选符号值的周期</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="873"/>
+        <location filename="../watcher/watcherpanel.cpp" line="873"/>
         <source>Filter symbols by name</source>
         <translation>按名称筛选符号</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="875"/>
+        <location filename="../watcher/watcherpanel.cpp" line="875"/>
         <source>Show</source>
         <translation>显示</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="875"/>
+        <location filename="../watcher/watcherpanel.cpp" line="875"/>
         <source>Symbol</source>
         <translation>符号</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="875"/>
+        <location filename="../watcher/watcherpanel.cpp" line="875"/>
         <source>Address</source>
         <translation>地址</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="875"/>
+        <location filename="../watcher/watcherpanel.cpp" line="875"/>
         <source>Size</source>
         <translation>大小</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="876"/>
+        <location filename="../watcher/watcherpanel.cpp" line="876"/>
         <source>Format</source>
         <translation>格式</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="876"/>
+        <location filename="../watcher/watcherpanel.cpp" line="876"/>
         <source>Value</source>
         <translation>值</translation>
     </message>
     <message>
-        <location filename="../flash/armdebugpanel.cpp" line="876"/>
+        <location filename="../watcher/watcherpanel.cpp" line="876"/>
         <source>Plot</source>
         <translation>曲线</translation>
     </message>
@@ -318,7 +318,7 @@
     </message>
 </context>
 <context>
-    <name>ArmDebugSelectDialog</name>
+    <name>WatcherSelectDialog</name>
     <message>
         <source>Select Symbols</source>
         <translation>选择符号</translation>
@@ -365,14 +365,14 @@
     </message>
 </context>
 <context>
-    <name>ArmDebugWorker</name>
+    <name>WatcherWorker</name>
     <message>
-        <location filename="../flash/armdebug.cpp" line="241"/>
+        <location filename="../watcher/watcher.cpp" line="241"/>
         <source>Invalid symbol address or size</source>
         <translation>符号地址或大小无效</translation>
     </message>
     <message>
-        <location filename="../flash/armdebug.cpp" line="267"/>
+        <location filename="../watcher/watcher.cpp" line="267"/>
         <source>Cannot read target memory</source>
         <translation>无法读取目标内存</translation>
     </message>
@@ -1756,37 +1756,37 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../flash/elf32.cpp" line="64"/>
+        <location filename="../watcher/elf32.cpp" line="64"/>
         <source>Not an ELF file</source>
         <translation>不是 ELF 文件</translation>
     </message>
     <message>
-        <location filename="../flash/elf32.cpp" line="66"/>
+        <location filename="../watcher/elf32.cpp" line="66"/>
         <source>Only 32-bit little-endian ELF is supported</source>
         <translation>只支持 32 位小端 ELF</translation>
     </message>
     <message>
-        <location filename="../flash/elf32.cpp" line="68"/>
+        <location filename="../watcher/elf32.cpp" line="68"/>
         <source>ELF file is not for ARM</source>
         <translation>ELF 文件不是 ARM 平台的</translation>
     </message>
     <message>
-        <location filename="../flash/elf32.cpp" line="80"/>
+        <location filename="../watcher/elf32.cpp" line="80"/>
         <source>ELF program header table is truncated</source>
         <translation>ELF 程序头表被截断</translation>
     </message>
     <message>
-        <location filename="../flash/elf32.cpp" line="91"/>
+        <location filename="../watcher/elf32.cpp" line="91"/>
         <source>ELF segment is outside the file</source>
         <translation>ELF 段超出文件范围</translation>
     </message>
     <message>
-        <location filename="../flash/elf32.cpp" line="98"/>
+        <location filename="../watcher/elf32.cpp" line="98"/>
         <source>ELF section header table is truncated</source>
         <translation>ELF 节头表被截断</translation>
     </message>
     <message>
-        <location filename="../flash/elf32.cpp" line="111"/>
+        <location filename="../watcher/elf32.cpp" line="111"/>
         <source>ELF section is outside the file</source>
         <translation>ELF 节超出文件范围</translation>
     </message>
@@ -2169,8 +2169,8 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
     </message>
     <message>
         <location filename="../app/serialpanel.ui" line="691"/>
-        <source>ARM Debug</source>
-        <translation>ARM 调试</translation>
+        <source>Watcher</source>
+        <translation>Watcher</translation>
     </message>
     <message>
         <location filename="../app/serialpanel.ui" line="1038"/>

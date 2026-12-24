@@ -73,7 +73,7 @@ add_test(NAME test_updatechecker COMMAND test_updatechecker)
 # Flasher：FLM/固件解析、算法执行（假探针）、GDB 远程协议（本机假服务端）
 function(rts_add_flash_test name)
     qt_add_executable(${name} ${ARGN})
-    target_link_libraries(${name} PRIVATE Qt::Core Qt::Network Qt::Test rts-flash rts-flasher-cli)
+    target_link_libraries(${name} PRIVATE Qt::Core Qt::Network Qt::Test rts-watcher rts-flasher-cli)
     target_include_directories(${name} PRIVATE ${PROJECT_SOURCE_DIR})
     rts_enable_warnings(${name})
     add_test(NAME ${name} COMMAND ${name})
@@ -81,7 +81,7 @@ endfunction()
 
 rts_add_test(test_jlinkdevicelist test_jlinkdevicelist.cpp)
 rts_add_flash_test(test_flmfile test_flmfile.cpp)
-rts_add_flash_test(test_armdebug test_armdebug.cpp)
+rts_add_flash_test(test_watcher test_watcher.cpp)
 rts_add_flash_test(test_flashalgo test_flashalgo.cpp)
 rts_add_flash_test(test_gdbremoteprobe test_gdbremoteprobe.cpp)
 

@@ -8,7 +8,7 @@
 
 - **`rts-tools`** — 串口收发 + 解包：把接收到的数据解析成数据列，支持文本 CSV 行和
   二进制协议帧（帧头/ID/长度/数据/校验），支持分组、高亮规则和曲线勾选；另含 Flasher 烧录、
-  ARM Debug 在线变量监视（J-Link / DAPLink，加载 ELF/AXF 符号与 DWARF 类型，以树形
+  Watcher 在线变量监视（J-Link / DAPLink，加载 ELF/AXF 符号与 DWARF 类型，以树形
   展开结构体成员/数组元素/指针目标并按周期刷新变量值/画曲线）和 ARM Memory Analyzer
   （加载 ELF/AXF 与 GNU ld / Keil armlink MAP，按内存布局查看 FLASH/RAM 使用率、
   含 `.data` 初始值镜像的 FLASH 占用、
@@ -49,6 +49,7 @@ analyzer/   ARM Memory Analyzer：ELF/AXF + GNU ld / Keil MAP / DWARF 解析、�
 analyzer/cli/  ARM Memory Analyzer 纯标准 C++ 解析核心（界面版与命令行版共用）
 flasher/    Flasher 界面（flasherpanel / flasherrunner）
 flasher/cli/  Flasher 纯标准 C++ 烧录核心与命令行入口（界面版与 Flasher_cli 共用，不依赖 Qt）
+watcher/    Watcher 在线变量监视界面、符号选择弹窗与 ELF/DWARF 符号解析
 highlight/  接收日志的高亮规则
 common/     rts-tools 与 rts-plot 共用：本地管道协议、端点清单、数据目录（静态库 rts-common）
 plot/server/  主程序侧：曲线数据出口（PlotServer）与图表进程管理（PlotLauncher）
@@ -81,7 +82,7 @@ cmake --build build --target update_translations   # 提取新文字到 .ts（�
 ## 测试
 
 ```sh
-ctest --test-dir build --output-on-failure          # 曲线协议、解包/组包、Flash/Debug、ELF/MAP 分析等单元与集成测试
+ctest --test-dir build --output-on-failure          # 曲线协议、解包/组包、Flasher/Watcher、ELF/MAP 分析等单元与集成测试
 ```
 
 ## 打包

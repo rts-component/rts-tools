@@ -9,14 +9,14 @@ applyTo: "**"
 仓库包含四个可执行文件和四个静态库：
 
 - `rts-tools`：主程序，负责串口 / RTT 收发、日志与高亮、解包与组包、Flasher 烧录、
-  ARM Debug 在线变量监视、ARM Memory Analyzer 构建内存分析，并把勾选曲线的采样点通过本地管道送出。
+  Watcher 在线变量监视、ARM Memory Analyzer 构建内存分析，并把勾选曲线的采样点通过本地管道送出。
 - `Flasher_cli`：Flasher 命令行版，供脚本或外部工具完成烧录/擦除/校验，不链接 Qt。
 - `rts-mem-analyzer`：ARM Memory Analyzer 命令行版，供脚本或 VS Code 插件等外部工具调用，不链接 Qt。
 - `rts-plot`：独立曲线查看器进程。解包面板的每一行（组）对应一个 `rts-plot` 进程，
   进程隔离使单个图表崩溃不影响串口接收、日志和解包。
 - `rts-common`（静态库）：可执行文件共用的管道协议、端点清单、JSON 存储、路径、
   翻译、J-Link 设备列表与路径查找。
-- `rts-flash`（静态库）：ARM Debug 在线监视的非界面逻辑（ELF/DWARF 符号与变量解析等），
+- `rts-watcher`（静态库）：Watcher 在线监视的非界面逻辑（ELF/DWARF 符号与变量解析等），
   便于单元测试直接链接；探针与 GDB Server 管理复用 `rts-flasher-cli`。
 - `rts-flasher-cli`（静态库）：Flasher 的纯标准 C++ 烧录核心（固件/FLM 解析、GDB 远程协议、
   探针服务器与外部进程管理、烧录算法执行），界面版、`Flasher_cli` 与单元测试共用，不依赖 Qt。
@@ -32,7 +32,7 @@ applyTo: "**"
 | `pack/` | 组包发送：`PackConfig`/`PackFormat`/`PackRow` 配置模型与 JSON；`PackPanel` 发送列表、格式管理、连续发送与结束符 |
 | `highlight/` | 接收日志高亮规则模型与编辑对话框 |
 | `flasher/` | Flasher：`flasherpanel` 烧录界面；`flasherrunner` 后台线程适配层（调用 `FlasherCli::runFlash()`）；`cli/` 为纯标准 C++ 核心：`flasher` 全流程编排、`flashalgo` 算法执行、`firmwareimage`/`elf32`/`flmfile` 固件与算法解析、`gdbremoteprobe`/`probeserver`/`probe`/`process` GDB 远程协议、探针与进程管理、`main.cpp` 命令行入口 |
-| `flash/` | ARM Debug：`armdebugpanel` 在线变量监视界面；`armdebugselectdialog` 符号选择弹窗；`armdebug` 符号取值/格式化与监视线程；`dwarf` DWARF 变量类型与源文件行号解析；`elf32` 符号解析 |
+| `watcher/` | Watcher：`watcherpanel` 在线变量监视界面；`watcherselectdialog` 符号选择弹窗；`watcher` 符号取值/格式化与监视线程；`dwarf` DWARF 变量类型与源文件行号解析；`elf32` 符号解析 |
 | `analyzer/` | ARM Memory Analyzer：`cli/` 为纯标准 C++ 的 ELF/AXF、DWARF、GNU ld / Keil armlink MAP 解析核心（界面版与命令行版共用）；`armmemoryanalyzerpanel` 界面调用该核心，提供 Memory Layout 与 By File 两种视图及表头排序 |
 | `common/` | 共享基础设施：`plotprotocol` 帧编解码与拆帧；`plotendpoints` 端点清单 JSON；`plotpaths` 可执行文件与数据目录；`jsonstore` 统一 JSON 读写与设置导入导出；`translation` 界面语言；`dialog` 独立顶层对话框基类（拖动/缩放不影响主界面）；`jlinkdevicelist` / `jlinkpaths` J-Link 支持 |
 | `plot/server/` | 主程序侧：`PlotServer` 管理每条管道的服务端、系列、热数据与重连补发；`PlotLauncher` 拉起和回收 `rts-plot` 进程 |
@@ -59,7 +59,7 @@ applyTo: "**"
 ### 曲线查看
 
 - 分组 key 对应一条本地管道（`QLocalServer` / `QLocalSocket`）和一个图表窗口。
-- 解包面板与 ARM Debug 面板共用一个 `PlotServer` / `PlotLauncher`，各自用
+- 解包面板与 Watcher 面板共用一个 `PlotServer` / `PlotLauncher`，各自用
   `syncSeriesFor(owner, ...)` 维护分组，端点清单统一由该 `PlotServer` 写出。
 - 协议定义在 `common/plotprotocol.h`：帧格式 `[u32 payloadLen][u8 type][payload]`，
   payload 使用 `QDataStream` 大端序列化；当前 `kVersion = 2`。
@@ -88,13 +88,13 @@ applyTo: "**"
   OpenOCD 交互，由 `FlashAlgo` 在目标 RAM 中加载并运行烧录算法；J-Link 自带下载走
   J-Link Commander。
 
-### ARM Debug
+### Watcher
 
-- `ArmDebugPanel` 加载 `.elf`/`.axf` 的符号表（`elf32` 解析 `st_info`/大小，过滤出可读取的
+- `WatcherPanel` 加载 `.elf`/`.axf` 的符号表（`elf32` 解析 `st_info`/大小，过滤出可读取的
   数据符号），并通过 `dwarf` 解析 `.debug_info`/`.debug_abbrev`/`.debug_str` 得到变量类型
   （typedef、volatile/const、数组维度、结构体成员、有符号/无符号/浮点/char 等）：
   默认格式和数值画曲线判断按类型自动选择（字符数组默认字符串、数值标量默认十进制、
-  结构体/数组/指针默认十六进制）。完整符号表放在 `ArmDebugSelectDialog` 弹窗中，用 QTreeWidget
+  结构体/数组/指针默认十六进制）。完整符号表放在 `WatcherSelectDialog` 弹窗中，用 QTreeWidget
   树形显示（+ / - 表示折叠与展开）并支持按名称筛选；结构体/数组分组行带三态选择框（勾选会选中其全部
   子符号，部分选中显示半选），指针行自身可选择并可展开解引用；子行按偏移/元素大小计算地址与类型并
   支持多层嵌套；指针值无效时会回退到 ELF 初始指针内容。主界面只显示已勾选的符号（完整路径）及实时值，可分别修改格式、
@@ -103,13 +103,13 @@ applyTo: "**"
   绘图期间锁定曲线选择（以及已绘制条目的刷新和格式），关闭曲线窗口后解锁。选中状态、刷新状态与
   曲线预选按稳定路径 key 持久化。
   DWARF 变量定义只带 `DW_AT_specification` 时会从声明 DIE 继承名称和类型，保证按地址也能匹配到类型。
-- 连接时 `ArmDebugWorker` 在独立线程启动 `FlasherCli::ProbeServer`（J-Link 带 `-nohalt`，DAPLink 走
+- 连接时 `WatcherWorker` 在独立线程启动 `FlasherCli::ProbeServer`（J-Link 带 `-nohalt`，DAPLink 走
   OpenOCD），`FlasherCli::GdbRemoteProbe` attach 后让目标继续运行，按周期读取选中符号地址的内存并回传；
   断开时只 detach，不打断目标程序。连接后还会读取 ELF 原地加载段开头与目标 flash 比较，
   不一致时在状态栏提示 ELF 与目标固件不匹配，避免把另一份固件的内存误显示为当前符号值。
 - 数值格式（十进制/二进制/十六进制）且类型为标量/枚举、不超过 8 字节的符号可勾选曲线，
-  采样点写入共享的 `PlotServer` 的 `armdebug` 分组，由 `rts-plot` 绘制。配置保存在
-  `<数据目录>/settings/arm_debug.json`。没有 DWARF 调试信息时退回按符号大小判断。
+  采样点写入共享的 `PlotServer` 的 `watcher` 分组，由 `rts-plot` 绘制。配置保存在
+  `<数据目录>/settings/watcher.json`。没有 DWARF 调试信息时退回按符号大小判断。
 
 ### ARM Memory Analyzer
 

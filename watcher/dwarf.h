@@ -1,7 +1,7 @@
 #ifndef DWARF_H
 #define DWARF_H
 
-#include "flash/elf32.h"
+#include "watcher/elf32.h"
 
 #include <QHash>
 #include <QString>

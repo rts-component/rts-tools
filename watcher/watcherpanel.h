@@ -1,8 +1,8 @@
-#ifndef ARMDEBUGPANEL_H
-#define ARMDEBUGPANEL_H
+#ifndef WATCHERPANEL_H
+#define WATCHERPANEL_H
 
-#include "flash/armdebug.h"
-#include "flash/dwarf.h"
+#include "watcher/watcher.h"
+#include "watcher/dwarf.h"
 
 #include <QColor>
 #include <QHash>
@@ -12,7 +12,7 @@
 #include <QVector>
 #include <QWidget>
 
-class ArmDebugSelectDialog;
+class WatcherSelectDialog;
 class JLinkDeviceList;
 class PlotLauncher;
 class PlotServer;
@@ -25,17 +25,17 @@ class QTableWidget;
 class QTableWidgetItem;
 class QThread;
 
-// ARM Debug 页：加载 ELF/AXF 符号表，经 J-Link / DAPLink 周期读取选中变量的内存值，
+// Watcher 页：加载 ELF/AXF 符号表，经 J-Link / DAPLink 周期读取选中变量的内存值，
 // 支持字符/字符串/十进制/二进制/十六进制显示，并把数值型变量送到 rts-plot 画曲线。
 // 符号表是树形结构：结构体成员、数组元素、指向结构体的指针都可以逐层展开并独立勾选。
-class ArmDebugPanel : public QWidget
+class WatcherPanel : public QWidget
 {
     Q_OBJECT
-    friend class ArmDebugSelectDialog;
+    friend class WatcherSelectDialog;
 
 public:
-    explicit ArmDebugPanel(QWidget *parent = nullptr);
-    ~ArmDebugPanel() override;
+    explicit WatcherPanel(QWidget *parent = nullptr);
+    ~WatcherPanel() override;
 
     // 切换界面语言后重新设置所有界面文字
     void retranslateUi();
@@ -43,7 +43,7 @@ public:
     void setPlotBackend(PlotServer *server, PlotLauncher *launcher);
 
 signals:
-    void startRequested(const ArmDebugRequest &request);
+    void startRequested(const WatcherRequest &request);
 
 private:
     struct PendingState
@@ -107,7 +107,7 @@ private:
     void onFailed(const QString &message);
     void onFirmwareMismatch(quint32 address, const QByteArray &expected, const QByteArray &actual);
     void onFinished();
-    void onValuesUpdated(const QVector<ArmDebugValue> &values);
+    void onValuesUpdated(const QVector<WatcherValue> &values);
     void onTableItemChanged(QTableWidgetItem *item);
     void onFormatChanged(int entryIndex, DebugValueFormat format);
     void onRefreshToggled(int entryIndex, bool checked);
@@ -161,7 +161,7 @@ private:
     QTableWidget *m_table = nullptr;
 
     QThread *m_thread = nullptr;
-    ArmDebugWorker *m_worker = nullptr;
+    WatcherWorker *m_worker = nullptr;
     QPointer<PlotServer> m_plotServer;
     QPointer<PlotLauncher> m_plotLauncher;
 
@@ -180,8 +180,8 @@ private:
     bool m_plotActive = false;
     QSet<QString> m_activePlotKeys;
     QString m_lastError;
-    ArmDebugImageFingerprint m_firmwareFingerprint;
+    WatcherImageFingerprint m_firmwareFingerprint;
     QString m_firmwareWarning;
 };
 
-#endif // ARMDEBUGPANEL_H
+#endif // WATCHERPANEL_H

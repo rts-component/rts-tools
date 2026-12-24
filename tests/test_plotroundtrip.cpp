@@ -111,7 +111,7 @@ void TestPlotRoundTrip::reconnectResyncsRecentSamples()
     QCOMPARE(client.series().first().samples.size(), 30); // 全部 30 个点，没有重复
 }
 
-// 多个面板（如解包与 ARM Debug）共用同一个 PlotServer：各自的组都要出现在端点清单里，
+// 多个面板（如解包与 Watcher）共用同一个 PlotServer：各自的组都要出现在端点清单里，
 // 一方清空分组不能影响另一方。
 void TestPlotRoundTrip::mergesGroupsFromMultipleOwners()
 {
@@ -126,18 +126,18 @@ void TestPlotRoundTrip::mergesGroupsFromMultipleOwners()
     unpack.series.append(unpackSeries);
 
     PlotServer::GroupDefinition debug;
-    debug.key = QStringLiteral("armdebug");
+    debug.key = QStringLiteral("watcher");
     PlotServer::SeriesDefinition debugSeries;
-    debugSeries.key = QStringLiteral("armdebug:0");
+    debugSeries.key = QStringLiteral("watcher:0");
     debugSeries.title = QStringLiteral("d0");
     debug.series.append(debugSeries);
 
     server.syncSeriesFor(QStringLiteral("unpack"), {unpack});
     QCOMPARE(server.groupKeys(), QStringList({QStringLiteral("unpack")}));
 
-    server.syncSeriesFor(QStringLiteral("armdebug"), {debug});
+    server.syncSeriesFor(QStringLiteral("watcher"), {debug});
     QVERIFY(server.groupKeys().contains(QStringLiteral("unpack")));
-    QVERIFY(server.groupKeys().contains(QStringLiteral("armdebug")));
+    QVERIFY(server.groupKeys().contains(QStringLiteral("watcher")));
     QCOMPARE(server.groups().size(), 2);
 
     const PlotEndpointFile file = [&server] {
@@ -149,7 +149,7 @@ void TestPlotRoundTrip::mergesGroupsFromMultipleOwners()
 
     server.syncSeriesFor(QStringLiteral("unpack"), {});
     QVERIFY(!server.groupKeys().contains(QStringLiteral("unpack")));
-    QVERIFY(server.groupKeys().contains(QStringLiteral("armdebug")));
+    QVERIFY(server.groupKeys().contains(QStringLiteral("watcher")));
     QVERIFY(changedSpy.count() >= 3);
 }
 

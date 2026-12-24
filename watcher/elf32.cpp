@@ -1,4 +1,4 @@
-#include "flash/elf32.h"
+#include "watcher/elf32.h"
 
 #include <QObject>
 #include <QtEndian>

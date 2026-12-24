@@ -188,8 +188,8 @@ SerialPanel::SerialPanel(QWidget *parent)
     connect(m_periodicTimer, &QTimer::timeout, this, &SerialPanel::sendData);
 
     ui->packPanel->setSender([this](const QByteArray &bytes) { return sendBytes(bytes); });
-    // 解包和 ARM Debug 共用同一个 PlotServer，端点清单由它统一写出
-    ui->armDebugPanel->setPlotBackend(ui->unpackPanel->plotServer(),
+    // 解包和 Watcher 共用同一个 PlotServer，端点清单由它统一写出
+    ui->watcherPanel->setPlotBackend(ui->unpackPanel->plotServer(),
                                       ui->unpackPanel->plotLauncher());
     connect(m_port, &QSerialPort::readyRead, this, &SerialPanel::handleReadyRead);
     connect(m_rtt->socket(), &QTcpSocket::readyRead, this, &SerialPanel::handleReadyRead);
@@ -319,7 +319,7 @@ void SerialPanel::changeEvent(QEvent *event)
         ui->unpackPanel->retranslateUi();
         ui->packPanel->retranslateUi();
         ui->flasherPanel->retranslateUi();
-        ui->armDebugPanel->retranslateUi();
+        ui->watcherPanel->retranslateUi();
         ui->armMemoryAnalyzerPanel->retranslateUi();
     }
     QWidget::changeEvent(event);

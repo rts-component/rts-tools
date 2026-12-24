@@ -1030,9 +1030,9 @@ QGroupBox#statusBar QLabel {
        <string>Flasher</string>
       </attribute>
      </widget>
-     <widget class="ArmDebugPanel" name="armDebugPanel">
+     <widget class="WatcherPanel" name="watcherPanel">
       <attribute name="title">
-       <string>ARM Debug</string>
+       <string>Watcher</string>
       </attribute>
      </widget>
      <widget class="ArmMemoryAnalyzerPanel" name="armMemoryAnalyzerPanel">
@@ -1204,9 +1204,9 @@ QGroupBox#statusBar QLabel {
    <header>flasher/flasherpanel.h</header>
   </customwidget>
   <customwidget>
-   <class>ArmDebugPanel</class>
+   <class>WatcherPanel</class>
    <extends>QWidget</extends>
-   <header>flash/armdebugpanel.h</header>
+   <header>watcher/watcherpanel.h</header>
   </customwidget>
   <customwidget>
    <class>ArmMemoryAnalyzerPanel</class>

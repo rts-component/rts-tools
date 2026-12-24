@@ -44,18 +44,18 @@ target_include_directories(rts-common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(rts-common PUBLIC Qt::Core Qt::Gui)
 rts_enable_warnings(rts-common)
 
-# ARM Debug 在线监视与 ARM Memory Analyzer 的 ELF/DWARF 解析；单元测试也链接它
-add_library(rts-flash STATIC
-    flash/armdebug.cpp
-    flash/armdebug.h
-    flash/dwarf.cpp
-    flash/dwarf.h
-    flash/elf32.cpp
-    flash/elf32.h
+# Watcher 在线监视与 ARM Memory Analyzer 的 ELF/DWARF 解析；单元测试也链接它
+add_library(rts-watcher STATIC
+    watcher/watcher.cpp
+    watcher/watcher.h
+    watcher/dwarf.cpp
+    watcher/dwarf.h
+    watcher/elf32.cpp
+    watcher/elf32.h
 )
-target_include_directories(rts-flash PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(rts-flash PUBLIC Qt::Core Qt::Network rts-common PRIVATE rts-flasher-cli)
-rts_enable_warnings(rts-flash)
+target_include_directories(rts-watcher PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(rts-watcher PUBLIC Qt::Core Qt::Network rts-common PRIVATE rts-flasher-cli)
+rts_enable_warnings(rts-watcher)
 
 # Flasher 的纯标准 C++ 烧录核心（FLM/固件解析、GDB 协议、探针服务器、算法执行）。
 # 不依赖 Qt；界面版、Flasher_cli 和单元测试共用。
@@ -139,10 +139,10 @@ qt_add_executable(rts-tools
     flasher/flasherpanel.h
     flasher/flasherrunner.cpp
     flasher/flasherrunner.h
-    flash/armdebugpanel.cpp
-    flash/armdebugpanel.h
-    flash/armdebugselectdialog.cpp
-    flash/armdebugselectdialog.h
+    watcher/watcherpanel.cpp
+    watcher/watcherpanel.h
+    watcher/watcherselectdialog.cpp
+    watcher/watcherselectdialog.h
     analyzer/armmemoryanalyzerpanel.cpp
     analyzer/armmemoryanalyzerpanel.h
     plot/server/plotserver.cpp
@@ -264,7 +264,7 @@ qt_add_translations(
 
 target_link_libraries(rts-tools
     PRIVATE
-        rts-flash
+        rts-watcher
         rts-flasher-cli
         rts-analyzer-cli
         Qt::Core

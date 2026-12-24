@@ -1,8 +1,8 @@
-#ifndef ARMDEBUG_H
-#define ARMDEBUG_H
+#ifndef WATCHER_H
+#define WATCHER_H
 
-#include "flash/dwarf.h"
-#include "flash/elf32.h"
+#include "watcher/dwarf.h"
+#include "watcher/elf32.h"
 
 #include <QByteArray>
 #include <QMutex>
@@ -40,12 +40,12 @@ QVector<DebugSymbol> debugSymbolsFromElf(const Elf32 &elf);
 
 // 取 ELF 中原地加载段（VMA == LMA，通常是 flash 上的向量表/代码）开头的字节，
 // 连接目标后与真实内存比较，用来发现加载的 ELF 与板上固件不是同一版本
-struct ArmDebugImageFingerprint
+struct WatcherImageFingerprint
 {
     quint32 address = 0;
     QByteArray bytes;
 };
-ArmDebugImageFingerprint debugFirmwareFingerprint(const Elf32 &elf);
+WatcherImageFingerprint debugFirmwareFingerprint(const Elf32 &elf);
 
 // 同一名字的静态变量可能有多个地址，key 用地址 + 名字区分
 QString debugSymbolKey(const QString &name, quint32 address);
@@ -64,21 +64,21 @@ bool debugValueToNumber(const QByteArray &bytes, double *value,
 QString formatDebugValue(const QByteArray &bytes, DebugValueFormat format,
                          const DebugTypeInfo &type = DebugTypeInfo());
 
-struct ArmDebugRequest
+struct WatcherRequest
 {
     bool dapLink = false;
     QString device;
     int speedKHz = 4000;
 };
 
-struct ArmDebugSymbolRequest
+struct WatcherSymbolRequest
 {
     QString key;
     quint32 address = 0;
     quint32 size = 0;
 };
 
-struct ArmDebugValue
+struct WatcherValue
 {
     QString key;
     QByteArray bytes;
@@ -88,33 +88,33 @@ struct ArmDebugValue
 
 // 在独立线程里启动 GDB Server、连接探针并按周期读取选中的符号内存。
 // 目标保持运行（J-Link 启动时带 -nohalt，连接后主动 resume），不打断被调试程序。
-class ArmDebugWorker : public QObject
+class WatcherWorker : public QObject
 {
     Q_OBJECT
 
 public:
-    explicit ArmDebugWorker(QObject *parent = nullptr);
+    explicit WatcherWorker(QObject *parent = nullptr);
 
     // 可从界面线程直接调用：只访问受互斥锁/原子保护的数据
     void cancel() { m_cancel = true; }
     void resetCancel() { m_cancel = false; }
-    void setSymbols(const QVector<ArmDebugSymbolRequest> &symbols);
+    void setSymbols(const QVector<WatcherSymbolRequest> &symbols);
     void setFirmwareFingerprint(quint32 address, const QByteArray &bytes);
     void setIntervalMs(int intervalMs);
 
 public slots:
-    void run(const ArmDebugRequest &request);
+    void run(const WatcherRequest &request);
 
 signals:
     void connected();
     void failed(const QString &message);
     void firmwareMismatch(quint32 address, const QByteArray &expected, const QByteArray &actual);
-    void valuesUpdated(const QVector<ArmDebugValue> &values);
+    void valuesUpdated(const QVector<WatcherValue> &values);
     void finished();
 
 private:
     QMutex m_mutex;
-    QVector<ArmDebugSymbolRequest> m_symbols;
+    QVector<WatcherSymbolRequest> m_symbols;
     quint32 m_fingerprintAddress = 0;
     QByteArray m_fingerprintBytes;
     bool m_hasFingerprint = false;
@@ -122,9 +122,9 @@ private:
     std::atomic_bool m_cancel{false};
 };
 
-Q_DECLARE_METATYPE(ArmDebugRequest)
-Q_DECLARE_METATYPE(ArmDebugSymbolRequest)
-Q_DECLARE_METATYPE(ArmDebugValue)
-Q_DECLARE_METATYPE(QVector<ArmDebugValue>)
+Q_DECLARE_METATYPE(WatcherRequest)
+Q_DECLARE_METATYPE(WatcherSymbolRequest)
+Q_DECLARE_METATYPE(WatcherValue)
+Q_DECLARE_METATYPE(QVector<WatcherValue>)
 
-#endif // ARMDEBUG_H
+#endif // WATCHER_H

@@ -1,6 +1,6 @@
-#include "flash/armdebugselectdialog.h"
+#include "watcher/watcherselectdialog.h"
 
-#include "flash/armdebugpanel.h"
+#include "watcher/watcherpanel.h"
 
 #include <QDialogButtonBox>
 #include <QEvent>
@@ -60,7 +60,7 @@ public:
 
 } // namespace
 
-ArmDebugSelectDialog::ArmDebugSelectDialog(ArmDebugPanel *panel, QWidget *parent)
+WatcherSelectDialog::WatcherSelectDialog(WatcherPanel *panel, QWidget *parent)
     : IndependentDialog(parent)
     , m_panel(panel)
 {
@@ -111,11 +111,11 @@ ArmDebugSelectDialog::ArmDebugSelectDialog(ArmDebugPanel *panel, QWidget *parent
         }
     }
 
-    connect(m_filterEdit, &QLineEdit::textChanged, this, &ArmDebugSelectDialog::applyFilter);
-    connect(m_clearButton, &QPushButton::clicked, this, &ArmDebugSelectDialog::clearSelection);
-    connect(m_tree, &QTreeWidget::itemChanged, this, &ArmDebugSelectDialog::onItemChanged);
-    connect(m_tree, &QTreeWidget::itemExpanded, this, &ArmDebugSelectDialog::onItemExpanded);
-    connect(m_tree, &QTreeWidget::itemCollapsed, this, &ArmDebugSelectDialog::onItemCollapsed);
+    connect(m_filterEdit, &QLineEdit::textChanged, this, &WatcherSelectDialog::applyFilter);
+    connect(m_clearButton, &QPushButton::clicked, this, &WatcherSelectDialog::clearSelection);
+    connect(m_tree, &QTreeWidget::itemChanged, this, &WatcherSelectDialog::onItemChanged);
+    connect(m_tree, &QTreeWidget::itemExpanded, this, &WatcherSelectDialog::onItemExpanded);
+    connect(m_tree, &QTreeWidget::itemCollapsed, this, &WatcherSelectDialog::onItemCollapsed);
 
     retranslateUi();
     buildTree();
@@ -123,14 +123,14 @@ ArmDebugSelectDialog::ArmDebugSelectDialog(ArmDebugPanel *panel, QWidget *parent
     m_filterEdit->setFocus();
 }
 
-void ArmDebugSelectDialog::changeEvent(QEvent *event)
+void WatcherSelectDialog::changeEvent(QEvent *event)
 {
     if (event && event->type() == QEvent::LanguageChange)
         retranslateUi();
     IndependentDialog::changeEvent(event);
 }
 
-void ArmDebugSelectDialog::retranslateUi()
+void WatcherSelectDialog::retranslateUi()
 {
     setWindowTitle(tr("Select Symbols"));
     m_hintLabel->setText(tr("Check the symbols to monitor. Expand structures, arrays and pointers "
@@ -141,14 +141,14 @@ void ArmDebugSelectDialog::retranslateUi()
     updateCountLabel();
 }
 
-void ArmDebugSelectDialog::updateCountLabel()
+void WatcherSelectDialog::updateCountLabel()
 {
     m_countLabel->setText(tr("%1 selected / %2 symbols")
                                   .arg(m_selectedKeys.size())
                                   .arg(m_panel ? m_panel->m_rootEntries.size() : 0));
 }
 
-void ArmDebugSelectDialog::clearSelection()
+void WatcherSelectDialog::clearSelection()
 {
     m_selectedKeys.clear();
     const bool old = m_updating;
@@ -164,7 +164,7 @@ void ArmDebugSelectDialog::clearSelection()
     updateCountLabel();
 }
 
-void ArmDebugSelectDialog::buildTree()
+void WatcherSelectDialog::buildTree()
 {
     if (!m_panel)
         return;
@@ -180,11 +180,11 @@ void ArmDebugSelectDialog::buildTree()
     applyFilter(m_filterEdit->text());
 }
 
-QTreeWidgetItem *ArmDebugSelectDialog::addItem(int entryIndex, QTreeWidgetItem *parent)
+QTreeWidgetItem *WatcherSelectDialog::addItem(int entryIndex, QTreeWidgetItem *parent)
 {
     if (!m_panel || entryIndex < 0 || entryIndex >= m_panel->m_entries.size())
         return nullptr;
-    const ArmDebugPanel::Entry &entry = m_panel->m_entries.at(entryIndex);
+    const WatcherPanel::Entry &entry = m_panel->m_entries.at(entryIndex);
     QTreeWidgetItem *item = parent ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(m_tree);
     m_items.insert(entryIndex, item);
     item->setData(SymbolColumn, Qt::UserRole, entryIndex);
@@ -195,13 +195,13 @@ QTreeWidgetItem *ArmDebugSelectDialog::addItem(int entryIndex, QTreeWidgetItem *
     item->setToolTip(TypeColumn, entry.symbol.typeInfo.isKnown()
                                         ? entry.symbol.typeInfo.describe()
                                         : tr("No DWARF type information"));
-    item->setText(AddressColumn, ArmDebugPanel::formatAddress(entry.symbol.address));
+    item->setText(AddressColumn, WatcherPanel::formatAddress(entry.symbol.address));
     item->setTextAlignment(AddressColumn, Qt::AlignRight | Qt::AlignVCenter);
     item->setText(SizeColumn, QString::number(entry.symbol.size));
     item->setTextAlignment(SizeColumn, Qt::AlignRight | Qt::AlignVCenter);
 
     const bool expandable = m_panel->hasExpandableChildren(entry);
-    if (ArmDebugPanel::isSelectable(entry)) {
+    if (WatcherPanel::isSelectable(entry)) {
         item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
         item->setCheckState(SelectColumn,
                             m_selectedKeys.contains(entry.key) ? Qt::Checked : Qt::Unchecked);
@@ -237,7 +237,7 @@ QTreeWidgetItem *ArmDebugSelectDialog::addItem(int entryIndex, QTreeWidgetItem *
     return item;
 }
 
-void ArmDebugSelectDialog::onItemExpanded(QTreeWidgetItem *item)
+void WatcherSelectDialog::onItemExpanded(QTreeWidgetItem *item)
 {
     if (m_updating || !item || !m_panel)
         return;
@@ -260,7 +260,7 @@ void ArmDebugSelectDialog::onItemExpanded(QTreeWidgetItem *item)
         applyFilter(m_filterEdit->text());
 }
 
-void ArmDebugSelectDialog::onItemCollapsed(QTreeWidgetItem *item)
+void WatcherSelectDialog::onItemCollapsed(QTreeWidgetItem *item)
 {
     if (m_updating || !item || !m_panel)
         return;
@@ -269,15 +269,15 @@ void ArmDebugSelectDialog::onItemCollapsed(QTreeWidgetItem *item)
         m_panel->m_entries[entryIndex].expanded = false;
 }
 
-void ArmDebugSelectDialog::onItemChanged(QTreeWidgetItem *item, int column)
+void WatcherSelectDialog::onItemChanged(QTreeWidgetItem *item, int column)
 {
     if (m_updating || !item || !m_panel || column != SelectColumn)
         return;
     const int entryIndex = item->data(SymbolColumn, Qt::UserRole).toInt();
     if (entryIndex < 0 || entryIndex >= m_panel->m_entries.size())
         return;
-    const ArmDebugPanel::Entry &entry = m_panel->m_entries.at(entryIndex);
-    if (ArmDebugPanel::isSelectable(entry)) {
+    const WatcherPanel::Entry &entry = m_panel->m_entries.at(entryIndex);
+    if (WatcherPanel::isSelectable(entry)) {
         if (item->checkState(SelectColumn) == Qt::Checked)
             m_selectedKeys.insert(entry.key);
         else
@@ -305,15 +305,15 @@ void ArmDebugSelectDialog::onItemChanged(QTreeWidgetItem *item, int column)
     updateCountLabel();
 }
 
-void ArmDebugSelectDialog::collectSelectableKeys(int entryIndex, bool materialize,
+void WatcherSelectDialog::collectSelectableKeys(int entryIndex, bool materialize,
                                                  QVector<QString> *keys, int depth)
 {
     if (!m_panel || !keys || entryIndex < 0 || entryIndex >= m_panel->m_entries.size()
         || depth > 16) {
         return;
     }
-    const ArmDebugPanel::Entry &entry = m_panel->m_entries.at(entryIndex);
-    if (ArmDebugPanel::isSelectable(entry))
+    const WatcherPanel::Entry &entry = m_panel->m_entries.at(entryIndex);
+    if (WatcherPanel::isSelectable(entry))
         keys->append(entry.key);
     bool childrenCreated = entry.childrenCreated;
     const bool isPointer = entry.symbol.typeInfo.kind == DebugTypeKind::Pointer;
@@ -329,7 +329,7 @@ void ArmDebugSelectDialog::collectSelectableKeys(int entryIndex, bool materializ
         collectSelectableKeys(child, materialize, keys, depth + 1);
 }
 
-void ArmDebugSelectDialog::countSelectable(int entryIndex, int *total, int *selected,
+void WatcherSelectDialog::countSelectable(int entryIndex, int *total, int *selected,
                                            bool *complete, int depth)
 {
     if (!m_panel || entryIndex < 0 || entryIndex >= m_panel->m_entries.size() || depth > 16) {
@@ -337,8 +337,8 @@ void ArmDebugSelectDialog::countSelectable(int entryIndex, int *total, int *sele
             *complete = false;
         return;
     }
-    const ArmDebugPanel::Entry &entry = m_panel->m_entries.at(entryIndex);
-    if (ArmDebugPanel::isSelectable(entry)) {
+    const WatcherPanel::Entry &entry = m_panel->m_entries.at(entryIndex);
+    if (WatcherPanel::isSelectable(entry)) {
         ++(*total);
         if (m_selectedKeys.contains(entry.key))
             ++(*selected);
@@ -354,7 +354,7 @@ void ArmDebugSelectDialog::countSelectable(int entryIndex, int *total, int *sele
         countSelectable(child, total, selected, complete, depth + 1);
 }
 
-Qt::CheckState ArmDebugSelectDialog::groupCheckState(int entryIndex)
+Qt::CheckState WatcherSelectDialog::groupCheckState(int entryIndex)
 {
     int total = 0;
     int selected = 0;
@@ -367,15 +367,15 @@ Qt::CheckState ArmDebugSelectDialog::groupCheckState(int entryIndex)
     return Qt::PartiallyChecked;
 }
 
-void ArmDebugSelectDialog::refreshItemCheckState(int entryIndex)
+void WatcherSelectDialog::refreshItemCheckState(int entryIndex)
 {
     if (!m_panel || entryIndex < 0 || entryIndex >= m_panel->m_entries.size())
         return;
-    const ArmDebugPanel::Entry &entry = m_panel->m_entries.at(entryIndex);
+    const WatcherPanel::Entry &entry = m_panel->m_entries.at(entryIndex);
     if (QTreeWidgetItem *item = m_items.value(entryIndex, nullptr)) {
         const bool old = m_updating;
         m_updating = true;
-        if (ArmDebugPanel::isSelectable(entry)) {
+        if (WatcherPanel::isSelectable(entry)) {
             const Qt::CheckState state = m_selectedKeys.contains(entry.key)
                     ? Qt::Checked : Qt::Unchecked;
             if (item->checkState(SelectColumn) != state)
@@ -392,15 +392,15 @@ void ArmDebugSelectDialog::refreshItemCheckState(int entryIndex)
         refreshItemCheckState(child);
 }
 
-void ArmDebugSelectDialog::updateAncestorCheckStates(int entryIndex)
+void WatcherSelectDialog::updateAncestorCheckStates(int entryIndex)
 {
     if (!m_panel || entryIndex < 0 || entryIndex >= m_panel->m_entries.size())
         return;
     int parent = m_panel->m_entries.at(entryIndex).parent;
     while (parent >= 0 && parent < m_panel->m_entries.size()) {
-        const ArmDebugPanel::Entry &entry = m_panel->m_entries.at(parent);
+        const WatcherPanel::Entry &entry = m_panel->m_entries.at(parent);
         if (QTreeWidgetItem *item = m_items.value(parent, nullptr)) {
-            if (!ArmDebugPanel::isSelectable(entry) && m_panel->hasExpandableChildren(entry)) {
+            if (!WatcherPanel::isSelectable(entry) && m_panel->hasExpandableChildren(entry)) {
                 const bool old = m_updating;
                 m_updating = true;
                 const Qt::CheckState state = groupCheckState(parent);
@@ -413,14 +413,14 @@ void ArmDebugSelectDialog::updateAncestorCheckStates(int entryIndex)
     }
 }
 
-void ArmDebugSelectDialog::applyFilter(const QString &text)
+void WatcherSelectDialog::applyFilter(const QString &text)
 {
     const QString needle = text.trimmed();
     for (int i = 0; i < m_tree->topLevelItemCount(); ++i)
         filterItem(m_tree->topLevelItem(i), needle, false);
 }
 
-bool ArmDebugSelectDialog::filterItem(QTreeWidgetItem *item, const QString &needle,
+bool WatcherSelectDialog::filterItem(QTreeWidgetItem *item, const QString &needle,
                                       bool ancestorMatch)
 {
     if (!item)

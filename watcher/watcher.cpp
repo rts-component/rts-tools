@@ -1,4 +1,4 @@
-#include "flash/armdebug.h"
+#include "watcher/watcher.h"
 
 #include "flasher/cli/gdbremoteprobe.h"
 #include "flasher/cli/probeserver.h"
@@ -137,7 +137,7 @@ QVector<DebugSymbol> debugSymbolsFromElf(const Elf32 &elf)
     return result;
 }
 
-ArmDebugImageFingerprint debugFirmwareFingerprint(const Elf32 &elf)
+WatcherImageFingerprint debugFirmwareFingerprint(const Elf32 &elf)
 {
     for (const ElfSegment &segment : elf.segments) {
         if (segment.type != ElfSegment::kTypeLoad)
@@ -150,7 +150,7 @@ ArmDebugImageFingerprint debugFirmwareFingerprint(const Elf32 &elf)
         const quint64 filePosition = segment.offset;
         if (filePosition + take > quint64(elf.data.size()))
             continue;
-        ArmDebugImageFingerprint fingerprint;
+        WatcherImageFingerprint fingerprint;
         fingerprint.address = segment.physicalAddress;
         fingerprint.bytes = elf.data.mid(qsizetype(filePosition), qsizetype(take));
         return fingerprint;
@@ -324,18 +324,18 @@ QString formatDebugValue(const QByteArray &bytes, DebugValueFormat format,
     return QString();
 }
 
-ArmDebugWorker::ArmDebugWorker(QObject *parent)
+WatcherWorker::WatcherWorker(QObject *parent)
     : QObject(parent)
 {
 }
 
-void ArmDebugWorker::setSymbols(const QVector<ArmDebugSymbolRequest> &symbols)
+void WatcherWorker::setSymbols(const QVector<WatcherSymbolRequest> &symbols)
 {
     QMutexLocker lock(&m_mutex);
     m_symbols = symbols;
 }
 
-void ArmDebugWorker::setFirmwareFingerprint(quint32 address, const QByteArray &bytes)
+void WatcherWorker::setFirmwareFingerprint(quint32 address, const QByteArray &bytes)
 {
     QMutexLocker lock(&m_mutex);
     m_fingerprintAddress = address;
@@ -343,12 +343,12 @@ void ArmDebugWorker::setFirmwareFingerprint(quint32 address, const QByteArray &b
     m_hasFingerprint = address != 0 && !bytes.isEmpty();
 }
 
-void ArmDebugWorker::setIntervalMs(int intervalMs)
+void WatcherWorker::setIntervalMs(int intervalMs)
 {
     m_intervalMs = qBound(20, intervalMs, 60000);
 }
 
-void ArmDebugWorker::run(const ArmDebugRequest &request)
+void WatcherWorker::run(const WatcherRequest &request)
 {
     FlasherCli::ProbeServer::Config config;
     config.kind = request.dapLink ? FlasherCli::ProbeServer::Kind::OpenOcdCmsisDap
@@ -420,22 +420,22 @@ void ArmDebugWorker::run(const ArmDebugRequest &request)
 
     int consecutiveFailures = 0;
     while (!m_cancel.load()) {
-        QVector<ArmDebugSymbolRequest> symbols;
+        QVector<WatcherSymbolRequest> symbols;
         {
             QMutexLocker lock(&m_mutex);
             symbols = m_symbols;
         }
 
         if (!symbols.isEmpty()) {
-            auto readSymbols = [&](const QVector<ArmDebugSymbolRequest> &wanted,
-                                   QVector<ArmDebugValue> *out) {
+            auto readSymbols = [&](const QVector<WatcherSymbolRequest> &wanted,
+                                   QVector<WatcherValue> *out) {
                 out->clear();
                 out->reserve(wanted.size());
                 int failed = 0;
-                for (const ArmDebugSymbolRequest &symbol : wanted) {
+                for (const WatcherSymbolRequest &symbol : wanted) {
                     if (m_cancel.load())
                         break;
-                    ArmDebugValue value;
+                    WatcherValue value;
                     value.key = symbol.key;
                     if (symbol.address == 0 || symbol.size == 0) {
                         value.error = tr("Invalid symbol address or size");
@@ -458,14 +458,14 @@ void ArmDebugWorker::run(const ArmDebugRequest &request)
                 return failed;
             };
 
-            QVector<ArmDebugValue> values;
+            QVector<WatcherValue> values;
             int failedCount = readSymbols(symbols, &values);
 
             // OpenOCD 一类后端可能不允许在内核运行时读内存：失败时短暂停住内核读取并立即恢复运行
             bool fatalReadError = false;
             if (request.dapLink && failedCount > 0 && !m_cancel.load() && probe.isOpen()) {
                 if (probe.halt()) {
-                    QVector<ArmDebugValue> haltedValues;
+                    QVector<WatcherValue> haltedValues;
                     failedCount = readSymbols(symbols, &haltedValues);
                     values = haltedValues;
                     if (!probe.resume() && !m_cancel.load()) {

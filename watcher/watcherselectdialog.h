@@ -1,5 +1,5 @@
-#ifndef ARMDEBUGSELECTDIALOG_H
-#define ARMDEBUGSELECTDIALOG_H
+#ifndef WATCHERSELECTDIALOG_H
+#define WATCHERSELECTDIALOG_H
 
 #include "common/dialog.h"
 
@@ -8,21 +8,21 @@
 #include <QString>
 #include <QVector>
 
-class ArmDebugPanel;
+class WatcherPanel;
 class QLabel;
 class QLineEdit;
 class QPushButton;
 class QTreeWidget;
 class QTreeWidgetItem;
 
-// ARM Debug 符号选择弹窗：显示 ELF 的完整树形符号表（结构体/数组/指针可逐层展开），
+// Watcher 符号选择弹窗：显示 ELF 的完整树形符号表（结构体/数组/指针可逐层展开），
 // 勾选要监视的成员后由主界面只显示已选符号及其实时值
-class ArmDebugSelectDialog : public IndependentDialog
+class WatcherSelectDialog : public IndependentDialog
 {
     Q_OBJECT
 
 public:
-    explicit ArmDebugSelectDialog(ArmDebugPanel *panel, QWidget *parent = nullptr);
+    explicit WatcherSelectDialog(WatcherPanel *panel, QWidget *parent = nullptr);
 
     const QSet<QString> &selectedKeys() const { return m_selectedKeys; }
     void retranslateUi();
@@ -47,7 +47,7 @@ private:
     void refreshItemCheckState(int entryIndex);
     void updateAncestorCheckStates(int entryIndex);
 
-    ArmDebugPanel *m_panel = nullptr;
+    WatcherPanel *m_panel = nullptr;
     QLineEdit *m_filterEdit = nullptr;
     QLabel *m_hintLabel = nullptr;
     QLabel *m_countLabel = nullptr;
@@ -58,4 +58,4 @@ private:
     bool m_updating = false;
 };
 
-#endif // ARMDEBUGSELECTDIALOG_H
+#endif // WATCHERSELECTDIALOG_H
