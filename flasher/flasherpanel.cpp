@@ -28,6 +28,7 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QStandardItemModel>
+#include <QTextCharFormat>
 #include <QThread>
 #include <QVBoxLayout>
 
@@ -394,6 +395,7 @@ void FlasherPanel::startOperation(FlashRequest::Operation operation)
     }
     saveConfig();
     m_log->clear();
+    m_log->setCurrentCharFormat(QTextCharFormat());
     m_progress->setValue(0);
     setProgressColor(kProgressOk);
     m_runner->resetCancel(); // 必须在入队之前，这样排队期间点的取消不会被 run() 清掉
@@ -414,6 +416,8 @@ void FlasherPanel::onFinished(bool success, const QString &message)
         setProgressColor(kProgressFailed);
         m_log->appendHtml(QStringLiteral("<b><span style=\"color:#d32f2f\">%1</span></b>")
                                   .arg((tr("Failed: ") + message).toHtmlEscaped().replace(QLatin1Char('\n'), QStringLiteral("<br>"))));
+        // 红色粗体格式不能留给后续普通日志（clear() 不会重置当前字符格式）
+        m_log->setCurrentCharFormat(QTextCharFormat());
     }
     appendLog(tr("Elapsed time: %1 s").arg(m_elapsed.elapsed() / 1000.0, 0, 'f', 2));
 }
@@ -434,6 +438,8 @@ void FlasherPanel::setBusy(bool busy)
 
 void FlasherPanel::appendLog(const QString &text)
 {
+    // appendHtml 会把当前字符格式留在红色粗体上；普通日志先重置，避免下一次成功日志也变红
+    m_log->setCurrentCharFormat(QTextCharFormat());
     m_log->appendPlainText(text);
 }
 
