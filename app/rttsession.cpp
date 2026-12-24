@@ -1,7 +1,7 @@
 #include "app/rttsession.h"
 
 #include "common/jlinkpaths.h"
-#include "flash/probeserver.h"
+#include "flasher/cli/probeserver.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -133,7 +133,7 @@ bool RttSession::startJLink(const RttSettings &settings)
 
 bool RttSession::startOpenOcd(const RttSettings &settings)
 {
-    const QString program = ProbeServer::findOpenOcd();
+    const QString program = QString::fromStdString(FlasherCli::ProbeServer::findOpenOcd());
     if (program.isEmpty()) {
         emit failed(tr("OpenOCD not found. Install OpenOCD and make sure it is in PATH."));
         return false;
@@ -163,7 +163,15 @@ bool RttSession::startOpenOcd(const RttSettings &settings)
         QStringLiteral("rtt start"),
         QStringLiteral("rtt server start %1 0").arg(m_port),
     };
-    m_process->start(program, ProbeServer::openOcdArguments(settings.speedKHz, preInit, postInit));
+    const std::vector<std::string> args = FlasherCli::ProbeServer::openOcdArguments(
+            settings.speedKHz, {preInit[0].toStdString()},
+            {postInit[0].toStdString(), postInit[1].toStdString(),
+             postInit[2].toStdString()});
+    QStringList qtArgs;
+    qtArgs.reserve(int(args.size()));
+    for (const std::string &arg : args)
+        qtArgs.append(QString::fromStdString(arg));
+    m_process->start(program, qtArgs);
     return true;
 }
 

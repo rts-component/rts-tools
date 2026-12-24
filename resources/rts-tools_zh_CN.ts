@@ -378,212 +378,212 @@
     </message>
 </context>
 <context>
-    <name>ArmFlashPanel</name>
+    <name>FlasherPanel</name>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="237"/>
+        <location filename="../flasher/flasherpanel.cpp" line="237"/>
         <source>Select firmware</source>
         <translation>选择固件</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="238"/>
+        <location filename="../flasher/flasherpanel.cpp" line="238"/>
         <source>Firmware (*.bin *.hex *.elf *.axf);;All files (*)</source>
         <translation>固件 (*.bin *.hex *.elf *.axf);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="246"/>
+        <location filename="../flasher/flasherpanel.cpp" line="246"/>
         <source>Select flash algorithm</source>
         <translation>选择 Flash 算法</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="247"/>
+        <location filename="../flasher/flasherpanel.cpp" line="247"/>
         <source>Flash algorithm (*.FLM *.flm);;All files (*)</source>
         <translation>Flash 算法 (*.FLM *.flm);;所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="266"/>
+        <location filename="../flasher/flasherpanel.cpp" line="266"/>
         <source>Select an existing firmware file</source>
         <translation>请选择一个存在的固件文件</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="272"/>
+        <location filename="../flasher/flasherpanel.cpp" line="272"/>
         <source>Select an existing FLM file</source>
         <translation>请选择一个存在的 FLM 文件</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="276"/>
+        <location filename="../flasher/flasherpanel.cpp" line="276"/>
         <source>Enter the chip name (for example STM32F103C8)</source>
         <translation>请输入芯片名(例如 STM32F103C8)</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="286"/>
+        <location filename="../flasher/flasherpanel.cpp" line="286"/>
         <source>BIN flash address is not a valid number</source>
         <translation>BIN 烧录地址不是有效的数字</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="386"/>
-        <source>ARM Flash</source>
-        <translation>ARM Flash</translation>
+        <location filename="../flasher/flasherpanel.cpp" line="386"/>
+        <source>Flasher</source>
+        <translation>Flasher</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="403"/>
+        <location filename="../flasher/flasherpanel.cpp" line="403"/>
         <source>Done: </source>
         <translation>完成:</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="408"/>
+        <location filename="../flasher/flasherpanel.cpp" line="408"/>
         <source>Failed: </source>
         <translation>失败:</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="469"/>
+        <location filename="../flasher/flasherpanel.cpp" line="469"/>
         <source>Firmware</source>
         <translation>固件</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="470"/>
+        <location filename="../flasher/flasherpanel.cpp" line="470"/>
         <source>Path to .bin / .hex / .elf</source>
         <translation>.bin / .hex / .elf 文件路径</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="471"/>
-        <location filename="../flash/armflashpanel.cpp" line="478"/>
+        <location filename="../flasher/flasherpanel.cpp" line="471"/>
+        <location filename="../flasher/flasherpanel.cpp" line="478"/>
         <source>Browse...</source>
         <translation>浏览...</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="472"/>
+        <location filename="../flasher/flasherpanel.cpp" line="472"/>
         <source>FLM file</source>
         <translation>FLM 文件</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="473"/>
+        <location filename="../flasher/flasherpanel.cpp" line="473"/>
         <source>Path to flash algorithm (.FLM)</source>
         <translation>Flash 算法(.FLM)文件路径</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="474"/>
+        <location filename="../flasher/flasherpanel.cpp" line="474"/>
         <source>Not needed when J-Link is used and the chip is in its supported device list: J-Link&apos;s own flash download is used instead</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="479"/>
+        <location filename="../flasher/flasherpanel.cpp" line="479"/>
         <source>Debug probe</source>
         <translation>调试器</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="480"/>
+        <location filename="../flasher/flasherpanel.cpp" line="480"/>
         <source>SWD clock speed. Lower it if connecting or programming is unreliable</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="481"/>
+        <location filename="../flasher/flasherpanel.cpp" line="481"/>
         <source>Chip</source>
         <translation>芯片</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="482"/>
+        <location filename="../flasher/flasherpanel.cpp" line="482"/>
         <source>e.g. STM32F103C8, or Cortex-M0+ if not listed</source>
         <translation>例如 STM32F103C8;列表里没有时填 Cortex-M0+</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="485"/>
+        <location filename="../flasher/flasherpanel.cpp" line="485"/>
         <source>BIN flash address</source>
         <translation>BIN 烧录地址</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="495"/>
+        <location filename="../flasher/flasherpanel.cpp" line="495"/>
         <source>Reset and run after finishing</source>
         <translation>完成后复位并运行</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="496"/>
+        <location filename="../flasher/flasherpanel.cpp" line="496"/>
         <source>Program</source>
         <translation>烧录</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="497"/>
+        <location filename="../flasher/flasherpanel.cpp" line="497"/>
         <source>Erase</source>
         <translation>擦除</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="498"/>
+        <location filename="../flasher/flasherpanel.cpp" line="498"/>
         <source>Verify</source>
         <translation>校验</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="499"/>
+        <location filename="../flasher/flasherpanel.cpp" line="499"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="500"/>
+        <location filename="../flasher/flasherpanel.cpp" line="500"/>
         <source>Flash output will appear here</source>
         <translation>烧录输出会显示在这里</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="163"/>
-        <location filename="../flash/armflashpanel.cpp" line="483"/>
+        <location filename="../flasher/flasherpanel.cpp" line="163"/>
+        <location filename="../flasher/flasherpanel.cpp" line="483"/>
         <source>Update list</source>
         <translation>更新列表</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="163"/>
-        <location filename="../flash/armflashpanel.cpp" line="483"/>
+        <location filename="../flasher/flasherpanel.cpp" line="163"/>
+        <location filename="../flasher/flasherpanel.cpp" line="483"/>
         <source>Updating...</source>
         <translation>更新中...</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="484"/>
+        <location filename="../flasher/flasherpanel.cpp" line="484"/>
         <source>Get the supported device list from J-Link</source>
         <translation>从 J-Link 获取支持的芯片列表</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="305"/>
+        <location filename="../flasher/flasherpanel.cpp" line="305"/>
         <source>RAM size is not a valid number</source>
         <translation>RAM 大小不是有效的数字</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="301"/>
+        <location filename="../flasher/flasherpanel.cpp" line="301"/>
         <source>RAM start address is not a valid number</source>
         <translation>RAM 起始地址不是有效的数字</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="364"/>
+        <location filename="../flasher/flasherpanel.cpp" line="364"/>
         <source>Default: %1</source>
         <translation>默认:%1</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="365"/>
+        <location filename="../flasher/flasherpanel.cpp" line="365"/>
         <source>Default: as needed</source>
         <translation>默认:按需</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="488"/>
+        <location filename="../flasher/flasherpanel.cpp" line="488"/>
         <source>RAM start address</source>
         <translation>RAM 起始地址</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="489"/>
+        <location filename="../flasher/flasherpanel.cpp" line="489"/>
         <source>RAM size</source>
         <translation>RAM 大小</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="490"/>
+        <location filename="../flasher/flasherpanel.cpp" line="490"/>
         <source>RAM used to run the flash algorithm. Taken from the J-Link device list when the chip is listed (read-only); otherwise enter it manually</source>
         <translation>用来运行 Flash 算法的 RAM。芯片在 J-Link 列表里时取列表的值(不可修改),否则请手动输入</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="282"/>
+        <location filename="../flasher/flasherpanel.cpp" line="282"/>
         <source>Enter the flash address for the .bin file</source>
         <translation>请输入 .bin 文件的烧录地址</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="487"/>
+        <location filename="../flasher/flasherpanel.cpp" line="487"/>
         <source>Address in flash where the .bin file is written</source>
         <translation>.bin 文件写入 Flash 的地址</translation>
     </message>
     <message>
-        <location filename="../flash/armflashpanel.cpp" line="410"/>
+        <location filename="../flasher/flasherpanel.cpp" line="410"/>
         <source>Elapsed time: %1 s</source>
         <translation>耗时:%1 秒</translation>
     </message>
@@ -657,117 +657,6 @@ Tick Curve on an Unpack row and enable the curve icon of a numeric column.</sour
         <location filename="../plot/viewer/endpointdialog.cpp" line="129"/>
         <source>Select a group first.</source>
         <translation type="unfinished"></translation>
-    </message>
-</context>
-<context>
-    <name>FlashWorker</name>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="130"/>
-        <source>Flash algorithm: %1, %2 KB at 0x%3, page %4 bytes, %5 sector group(s)</source>
-        <translation>Flash 算法:%1,%2 KB,起始 0x%3,页 %4 字节,%5 组扇区</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="142"/>
-        <source>Firmware: %1 bytes in %2 segment(s)</source>
-        <translation>固件:%1 字节,共 %2 段</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="189"/>
-        <source>Starting J-Link GDB server for %1</source>
-        <translation>正在为 %1 启动 J-Link GDB Server</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="207"/>
-        <source>Connected to the target</source>
-        <translation>已连接目标</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="212"/>
-        <source>Reset failed (%1), trying to halt only</source>
-        <translation>复位失败(%1),改为只停住内核</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="157"/>
-        <location filename="../flash/flashworker.cpp" line="224"/>
-        <source>Erase completed</source>
-        <translation>擦除完成</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="39"/>
-        <source>J-Link software not found (%1). Install the SEGGER J-Link package.</source>
-        <translation type="unfinished">未找到 J-Link 软件(%1),请安装 SEGGER J-Link 软件包</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="44"/>
-        <source>Cannot create a temporary file: %1</source>
-        <translation type="unfinished">无法创建临时文件:%1</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="61"/>
-        <source>Cannot start %1: %2</source>
-        <translation type="unfinished">无法启动 %1：%2</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="76"/>
-        <source>J-Link timed out</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="94"/>
-        <source>J-Link operation failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="95"/>
-        <source>J-Link operation failed: %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="153"/>
-        <source>Erasing with J-Link</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="159"/>
-        <source>Programming with J-Link</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="187"/>
-        <source>Starting OpenOCD for DAPLink</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="235"/>
-        <location filename="../flash/flashworker.cpp" line="243"/>
-        <source>Verifying</source>
-        <translation>正在校验</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="239"/>
-        <source>Program completed and verified</source>
-        <translation>烧录完成并校验通过</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="246"/>
-        <source>Verify passed</source>
-        <translation>校验通过</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="70"/>
-        <location filename="../flash/flashworker.cpp" line="120"/>
-        <source>Cancelled</source>
-        <translation>已取消</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="257"/>
-        <source>Warning: the target could not be reset: %1</source>
-        <translation>警告:无法复位目标:%1</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashworker.cpp" line="262"/>
-        <source>Reset after failure did not succeed: %1</source>
-        <translation>失败后的复位没有成功:%1</translation>
     </message>
 </context>
 <context>
@@ -1901,273 +1790,6 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
         <source>ELF section is outside the file</source>
         <translation>ELF 节超出文件范围</translation>
     </message>
-    <message>
-        <location filename="../flash/flmfile.cpp" line="39"/>
-        <location filename="../flash/firmwareimage.cpp" line="18"/>
-        <source>Cannot open %1: %2</source>
-        <translation>无法打开 %1：%2</translation>
-    </message>
-    <message>
-        <location filename="../flash/firmwareimage.cpp" line="38"/>
-        <source>Firmware file is empty</source>
-        <translation>固件文件是空的</translation>
-    </message>
-    <message>
-        <location filename="../flash/firmwareimage.cpp" line="49"/>
-        <source>Intel HEX line %1: %2</source>
-        <translation>Intel HEX 第 %1 行:%2</translation>
-    </message>
-    <message>
-        <location filename="../flash/firmwareimage.cpp" line="64"/>
-        <source>missing &apos;:&apos;</source>
-        <translation>缺少 &apos;:&apos;</translation>
-    </message>
-    <message>
-        <location filename="../flash/firmwareimage.cpp" line="68"/>
-        <source>malformed record</source>
-        <translation>记录格式错误</translation>
-    </message>
-    <message>
-        <location filename="../flash/firmwareimage.cpp" line="74"/>
-        <source>length mismatch</source>
-        <translation>长度不一致</translation>
-    </message>
-    <message>
-        <location filename="../flash/firmwareimage.cpp" line="80"/>
-        <source>checksum error</source>
-        <translation>校验和错误</translation>
-    </message>
-    <message>
-        <location filename="../flash/firmwareimage.cpp" line="99"/>
-        <source>bad address record</source>
-        <translation>地址记录错误</translation>
-    </message>
-    <message>
-        <location filename="../flash/firmwareimage.cpp" line="111"/>
-        <source>missing end-of-file record</source>
-        <translation>缺少结束记录</translation>
-    </message>
-    <message>
-        <location filename="../flash/firmwareimage.cpp" line="130"/>
-        <source>ELF file has no loadable segments</source>
-        <translation>ELF 文件没有可加载的段</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="88"/>
-        <source>RAM is too small: the algorithm needs %1 bytes (code + stack + page buffer) but only %2 bytes are configured</source>
-        <translation>RAM 太小:算法需要 %1 字节(代码 + 栈 + 页缓冲),但只配置了 %2 字节</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="95"/>
-        <source>Downloading flash algorithm to RAM at %1 (%2 bytes)</source>
-        <translation>正在把 Flash 算法下载到 RAM %1(%2 字节)</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="102"/>
-        <source>The flash algorithm in target RAM does not read back correctly; check the RAM address/size</source>
-        <translation>目标 RAM 里的 Flash 算法回读不一致,请检查 RAM 地址/大小</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="133"/>
-        <source>The flash algorithm stopped abnormally at PC=%1</source>
-        <translation>Flash 算法异常停止,PC=%1</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="143"/>
-        <source>Flash algorithm Init failed (code %1)</source>
-        <translation>Flash 算法 Init 失败(返回 %1)</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="153"/>
-        <source>Flash algorithm UnInit failed (code %1)</source>
-        <translation>Flash 算法 UnInit 失败(返回 %1)</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="109"/>
-        <location filename="../flash/gdbremoteprobe.cpp" line="400"/>
-        <location filename="../flash/flashalgo.cpp" line="162"/>
-        <location filename="../flash/flashalgo.cpp" line="247"/>
-        <location filename="../flash/flashalgo.cpp" line="292"/>
-        <source>Cancelled</source>
-        <translation>已取消</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="167"/>
-        <source>Erase failed at %1 (code %2)</source>
-        <translation>在 %1 擦除失败(返回 %2)</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="183"/>
-        <source>Firmware range %1 + %2 bytes is outside the flash device (%3 – %4)</source>
-        <translation>固件范围 %1 + %2 字节超出了 Flash 器件范围(%3 – %4)</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="234"/>
-        <source>Erasing %1 sector(s)</source>
-        <translation>正在擦除 %1 个扇区</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="241"/>
-        <source>Programming %1 page(s) of %2 bytes</source>
-        <translation>正在编程 %1 页(每页 %2 字节)</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="254"/>
-        <source>Programming failed at %1 (code %2)</source>
-        <translation>在 %1 编程失败(返回 %2)</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="226"/>
-        <location filename="../flash/flashalgo.cpp" line="267"/>
-        <source>Erasing the whole chip</source>
-        <translation>正在整片擦除</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="231"/>
-        <location filename="../flash/flashalgo.cpp" line="271"/>
-        <source>Chip erase failed (code %1)</source>
-        <translation>整片擦除失败(返回 %1)</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="276"/>
-        <source>The algorithm has no EraseChip; erasing %1 sector(s)</source>
-        <translation>算法没有 EraseChip,改为逐个擦除 %1 个扇区</translation>
-    </message>
-    <message>
-        <location filename="../flash/flashalgo.cpp" line="308"/>
-        <source>Verify failed at %1: target has 0x%2, expected 0x%3</source>
-        <translation>在 %1 校验失败:目标是 0x%2,期望 0x%3</translation>
-    </message>
-    <message>
-        <location filename="../flash/flmfile.cpp" line="82"/>
-        <source>FLM file has no loadable code</source>
-        <translation>FLM 文件没有可加载的代码</translation>
-    </message>
-    <message>
-        <location filename="../flash/flmfile.cpp" line="87"/>
-        <source>FLM algorithm is too large or not linked at address 0</source>
-        <translation>FLM 算法太大,或没有链接在地址 0</translation>
-    </message>
-    <message>
-        <location filename="../flash/flmfile.cpp" line="117"/>
-        <source>FLM file is missing required functions (Init, UnInit, EraseSector, ProgramPage)</source>
-        <translation>FLM 文件缺少必需的函数(Init、UnInit、EraseSector、ProgramPage)</translation>
-    </message>
-    <message>
-        <location filename="../flash/flmfile.cpp" line="124"/>
-        <source>FLM file has no FlashDevice description</source>
-        <translation>FLM 文件没有 FlashDevice 描述</translation>
-    </message>
-    <message>
-        <location filename="../flash/flmfile.cpp" line="127"/>
-        <location filename="../flash/flmfile.cpp" line="151"/>
-        <location filename="../flash/flmfile.cpp" line="154"/>
-        <source>FLM FlashDevice description is invalid</source>
-        <translation>FLM 的 FlashDevice 描述无效</translation>
-    </message>
-    <message>
-        <location filename="../flash/flmfile.cpp" line="130"/>
-        <source>FLM FlashDevice description is truncated</source>
-        <translation>FLM 的 FlashDevice 描述被截断</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="111"/>
-        <source>The GDB server exited before accepting a connection</source>
-        <translation>GDB Server 在接受连接前就退出了</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="113"/>
-        <source>Cannot connect to the GDB server on port %1</source>
-        <translation>无法连接端口 %1 上的 GDB Server</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="164"/>
-        <source>Failed to send to the GDB server</source>
-        <translation>向 GDB Server 发送数据失败</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="185"/>
-        <location filename="../flash/gdbremoteprobe.cpp" line="217"/>
-        <source>The GDB server did not respond</source>
-        <translation>GDB Server 没有响应</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="188"/>
-        <source>The GDB server rejected the packet</source>
-        <translation>GDB Server 拒绝了数据包</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="224"/>
-        <location filename="../flash/gdbremoteprobe.cpp" line="300"/>
-        <source>Not connected to the GDB server</source>
-        <translation>未连接 GDB Server</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="243"/>
-        <location filename="../flash/gdbremoteprobe.cpp" line="257"/>
-        <source>The GDB server replied &quot;%1&quot;</source>
-        <translation>GDB Server 回复了 &quot;%1&quot;</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="405"/>
-        <source>Timed out waiting for the target to stop</source>
-        <translation>等待目标停止超时</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="416"/>
-        <source>The target exited unexpectedly</source>
-        <translation>目标意外退出</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="432"/>
-        <source>Cannot read target memory at 0x%1</source>
-        <translation>无法读取目标内存 0x%1</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="435"/>
-        <source>Short read from target memory at 0x%1</source>
-        <translation>读取目标内存 0x%1 时数据不足</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="452"/>
-        <source>Cannot write target memory at 0x%1: %2</source>
-        <translation>无法写入目标内存 0x%1:%2</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="467"/>
-        <source>Cannot read register %1</source>
-        <translation>无法读取寄存器 %1</translation>
-    </message>
-    <message>
-        <location filename="../flash/gdbremoteprobe.cpp" line="477"/>
-        <source>Cannot write register %1: %2</source>
-        <translation>无法写入寄存器 %1:%2</translation>
-    </message>
-    <message>
-        <location filename="../flash/probeserver.cpp" line="108"/>
-        <source>OpenOCD not found. Install OpenOCD and make sure it is in PATH.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../flash/probeserver.cpp" line="120"/>
-        <source>J-Link software not found (%1). Install the SEGGER J-Link package.</source>
-        <translation>未找到 J-Link 软件(%1),请安装 SEGGER J-Link 软件包</translation>
-    </message>
-    <message>
-        <location filename="../flash/probeserver.cpp" line="128"/>
-        <source>No free local port for the GDB server</source>
-        <translation>没有可用于 GDB Server 的本机端口</translation>
-    </message>
-    <message>
-        <location filename="../flash/probeserver.cpp" line="147"/>
-        <source>Cannot start %1: %2</source>
-        <translation>无法启动 %1：%2</translation>
-    </message>
-    <message>
-        <location filename="../flash/probeserver.cpp" line="137"/>
-        <source>Cannot create a temporary file: %1</source>
-        <translation>无法创建临时文件:%1</translation>
-    </message>
 </context>
 <context>
     <name>RttSession</name>
@@ -2542,8 +2164,8 @@ Value names: &quot;0=Stop;1=Run;2=Fault&quot;. Unnamed values show the number.</
     </message>
     <message>
         <location filename="../app/serialpanel.ui" line="686"/>
-        <source>ARM Flash</source>
-        <translation type="unfinished">ARM Flash</translation>
+        <source>Flasher</source>
+        <translation type="unfinished">Flasher</translation>
     </message>
     <message>
         <location filename="../app/serialpanel.ui" line="691"/>

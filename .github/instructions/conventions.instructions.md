@@ -16,15 +16,17 @@ applyTo: "**"
 ## 分层与可测试性
 
 - 纯逻辑（解析、校验、编解码、配置模型、协议执行）与 Qt Widgets 分离，放入
-  `rts-common`、`rts-flash` 或独立无界面类，便于 Qt Test 直接链接。
-- UI 类（`SerialPanel`、`UnpackPanel`、`PackPanel`、`ArmFlashPanel`、`ArmDebugPanel`、
+  `rts-common`、`rts-flash`、`rts-flasher-cli`、`rts-analyzer-cli` 或独立无界面类，便于单元测试直接链接。
+  `rts-flasher-cli` 与 `rts-analyzer-cli` 是纯标准 C++ 核心，不能引入 Qt 头文件或链接 Qt 库。
+- UI 类（`SerialPanel`、`UnpackPanel`、`PackPanel`、`FlasherPanel`、`ArmDebugPanel`、
   `ArmMemoryAnalyzerPanel`、`PlotWindow` 等）只负责输入校验、状态展示和调度。
 - 共用能力优先放入 `common/`，不要在 `app/` 与 `plot/` 中重复实现。
 
 ## 错误处理与提示
 
 - 不可恢复或用户可见的错误返回 `bool` 并通过 `QString *error` / `QString *message` 给出原因，
-  由界面用 `QMessageBox` 展示；底层不要直接弹窗。
+  由界面用 `QMessageBox` 展示；底层不要直接弹窗。纯标准 C++ 核心使用 `std::string *error` /
+  `std::string *message`。
 - 落盘失败等非致命问题用 `qWarning()` 记录上下文，遵循 `JsonStore::write()` 的既有约定。
 - 字符串字面量优先 `QStringLiteral`；跨平台可执行文件名等使用 `common/plotpaths.h` 中的辅助函数。
 
@@ -46,10 +48,10 @@ applyTo: "**"
 
 ## 线程与资源
 
-- 界面操作只在主线程；ARM Flash 等耗时任务放到 `FlashWorker` 所在的工作线程，通过信号槽
-  跨线程传递，不要把 QWidget 传进工作线程。
-- 外部进程（J-Link、OpenOCD）通过 `QProcess` 管理，退出/析构时确保断开并回收，Windows 下
-  使用 `JLinkPaths::hideConsoleWindow()` 避免控制台弹窗。
+- 界面操作只在主线程；Flasher 等耗时任务放到 `FlasherRunner` 所在的工作线程，调用纯标准 C++ 的
+  `FlasherCli::runFlash()`，通过信号槽跨线程传递，不要把 QWidget 传进工作线程。
+- 外部进程（J-Link、OpenOCD）在核心中由 `FlasherCli::Process` 管理，退出/析构时确保断开并回收，
+  Windows 下使用无窗口标志避免控制台弹窗；RTT 与 J-Link 设备列表界面侧仍可使用 `QProcess`。
 - 定时器、socket、进程与文件句柄随所属对象析构清理，避免泄漏和悬空连接。
 
 ## 界面与国际化

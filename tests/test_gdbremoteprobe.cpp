@@ -1,4 +1,4 @@
-#include "flash/gdbremoteprobe.h"
+#include "flasher/cli/gdbremoteprobe.h"
 
 #include <QElapsedTimer>
 #include <QSemaphore>
@@ -8,9 +8,19 @@
 #include <QtTest>
 
 #include <atomic>
+#include <chrono>
+#include <cstdint>
+#include <map>
 #include <thread>
 
+using namespace FlasherCli;
+
 namespace {
+
+bool startsWith(const std::string &text, const std::string &prefix)
+{
+    return text.size() >= prefix.size() && text.compare(0, prefix.size(), prefix) == 0;
+}
 
 // 假的 GDB Server：在自己的线程里收包、按内容回复，记录收到的请求
 class FakeGdbServer : public QThread
@@ -66,47 +76,47 @@ protected:
                 const QByteArray raw = buffer.mid(start + 1, hash - start - 1);
                 buffer.remove(0, hash + 3);
                 socket->write("+");
-                handle(socket, GdbRemoteProbe::decodePayload(raw));
+                handle(socket, GdbRemoteProbe::decodePayload(raw.toStdString()));
             }
         }
         socket->disconnectFromHost();
     }
 
 private:
-    static QByteArray le(quint32 value)
+    static std::string le(quint32 value)
     {
         QByteArray b(4, '\0');
         for (int i = 0; i < 4; ++i)
             b[i] = char((value >> (8 * i)) & 0xFF);
-        return b.toHex();
+        return b.toHex().toStdString();
     }
 
-    void record(const QString &text)
+    void record(const std::string &text)
     {
         QMutexLocker lock(&m_mutex);
-        m_requests.append(text);
+        m_requests.append(QString::fromStdString(text));
     }
 
-    void send(QTcpSocket *socket, const QByteArray &payload)
+    void send(QTcpSocket *socket, const std::string &payload)
     {
-        QByteArray packet = GdbRemoteProbe::encodePacket(payload);
+        QByteArray packet = QByteArray::fromStdString(GdbRemoteProbe::encodePacket(payload));
         if (corruptNextChecksum.exchange(false))
             packet[packet.size() - 1] = packet[packet.size() - 1] == '0' ? '1' : '0';
         socket->write(packet);
         socket->flush();
     }
 
-    void handle(QTcpSocket *socket, const QByteArray &payload)
+    void handle(QTcpSocket *socket, const std::string &payload)
     {
-        record(QString::fromLatin1(payload));
-        if (payload.startsWith("qSupported")) {
+        record(payload);
+        if (startsWith(payload, "qSupported")) {
             send(socket, "PacketSize=100;swbreak+");
-        } else if (payload.startsWith("qXfer:features:read:target.xml:")) {
+        } else if (startsWith(payload, "qXfer:features:read:target.xml:")) {
             if (!serveTargetXml) {
                 send(socket, "");
                 return;
             }
-            const QByteArray xml =
+            const std::string xml =
                     "<target><feature><reg name=\"r0\"/><reg name=\"r1\"/><reg name=\"r2\"/><reg name=\"r3\"/>"
                     "<reg name=\"r4\"/><reg name=\"r5\"/><reg name=\"r6\"/><reg name=\"r7\"/><reg name=\"r8\"/>"
                     "<reg name=\"r9\"/><reg name=\"r10\"/><reg name=\"r11\"/><reg name=\"r12\"/><reg name=\"sp\"/>"
@@ -114,8 +124,8 @@ private:
             send(socket, "l" + xml);
         } else if (payload == "?") {
             send(socket, "T05");
-        } else if (payload.startsWith('m')) {
-            const QList<QByteArray> parts = payload.mid(1).split(',');
+        } else if (!payload.empty() && payload[0] == 'm') {
+            const QList<QByteArray> parts = QByteArray::fromStdString(payload).mid(1).split(',');
             const quint32 address = parts[0].toUInt(nullptr, 16);
             const int length = parts[1].toInt(nullptr, 16);
             if (address == 0xDEAD0000u) {
@@ -125,20 +135,24 @@ private:
             QByteArray data(length, '\0');
             for (int i = 0; i < length; ++i)
                 data[i] = char((address + quint32(i)) & 0xFF);
-            send(socket, data.toHex());
-        } else if (payload.startsWith('M')) {
+            send(socket, data.toHex().toStdString());
+        } else if (!payload.empty() && payload[0] == 'M') {
             send(socket, "OK");
-        } else if (payload.startsWith('p')) {
-            send(socket, le(0x11223300u + payload.mid(1).toUInt(nullptr, 16)));
-        } else if (payload.startsWith('P')) {
+        } else if (!payload.empty() && payload[0] == 'p') {
+            const quint32 number = QByteArray::fromStdString(payload.substr(1)).toUInt(nullptr, 16);
+            send(socket, le(0x11223300u + number));
+        } else if (!payload.empty() && payload[0] == 'P') {
             send(socket, "OK");
         } else if (payload == "c") {
             if (stopImmediately)
                 send(socket, "T05");
-        } else if (payload.startsWith("qRcmd,")) {
-            send(socket, "O" + QByteArray("console text").toHex()); // 控制台输出，客户端应跳过
+        } else if (startsWith(payload, "qRcmd,")) {
+            send(socket, "O" + QByteArray::fromStdString("console text").toHex().toStdString()); // 控制台输出，客户端应跳过
             // J-Link 的 reset 回复是输出文本的十六进制而不是 OK
-            send(socket, payload.endsWith("7265736574") ? QByteArray("526573657474696e67") : QByteArray("OK"));
+            send(socket, payload.size() >= 8
+                               && payload.compare(payload.size() - 8, 8, "7265736574") == 0
+                       ? std::string("526573657474696e67")
+                       : std::string("OK"));
         } else if (payload == "D") {
             send(socket, "OK");
         } else {
@@ -162,14 +176,15 @@ class TestGdbRemoteProbe : public QObject
 private slots:
     void encodesPackets()
     {
-        QCOMPARE(GdbRemoteProbe::encodePacket("OK"), QByteArray("$OK#9a"));
-        QCOMPARE(GdbRemoteProbe::encodePacket("g"), QByteArray("$g#67"));
+        QVERIFY(GdbRemoteProbe::encodePacket("OK") == "$OK#9a");
+        QVERIFY(GdbRemoteProbe::encodePacket("g") == "$g#67");
         // 转义：$ # } * 变成 } 加上异或 0x20
-        QCOMPARE(GdbRemoteProbe::escapePayload("a#b$c}d*"), QByteArray("a}\x03" "b}\x04" "c}]d}\x0a"));
-        const QByteArray tricky("x$#}*y");
-        QCOMPARE(GdbRemoteProbe::decodePayload(GdbRemoteProbe::escapePayload(tricky)), tricky);
+        QVERIFY(GdbRemoteProbe::escapePayload("a#b$c}d*")
+                == std::string("a}\x03" "b}\x04" "c}]d}\x0a"));
+        const std::string tricky("x$#}*y");
+        QVERIFY(GdbRemoteProbe::decodePayload(GdbRemoteProbe::escapePayload(tricky)) == tricky);
         // 游程编码：0* 表示再重复 '0' 若干次（'*' 后的字符减 29）
-        QCOMPARE(GdbRemoteProbe::decodePayload("0* "), QByteArray("0000"));
+        QVERIFY(GdbRemoteProbe::decodePayload("0* ") == "0000");
     }
 
     void readsAndWritesMemoryInChunks()
@@ -181,11 +196,12 @@ private slots:
 
         std::vector<std::uint8_t> data;
         QVERIFY2(probe.readMemory(0x1000, 300, &data), probe.lastError().c_str());
-        QCOMPARE(data.size(), 300);
+        QCOMPARE(data.size(), std::size_t(300));
         for (int i = 0; i < 300; ++i)
-            QCOMPARE(data[i], std::uint8_t((0x1000 + i) & 0xFF));
+            QCOMPARE(data[std::size_t(i)], std::uint8_t((0x1000 + i) & 0xFF));
 
-        QVERIFY2(probe.writeMemory(0x20000000, std::vector<std::uint8_t>(300, 'x')), probe.lastError().c_str());
+        QVERIFY2(probe.writeMemory(0x20000000, std::vector<std::uint8_t>(300, 'x')),
+                 probe.lastError().c_str());
         probe.close();
         server.stopServer();
         server.wait();
@@ -213,7 +229,8 @@ private slots:
         QVERIFY(probe.open(server.port(), 3000));
         std::vector<std::uint8_t> data;
         QVERIFY(!probe.readMemory(0xDEAD0000u, 4, &data));
-        QVERIFY(QString::fromStdString(probe.lastError()).contains(QStringLiteral("dead0000"), Qt::CaseInsensitive));
+        QVERIFY(QString::fromStdString(probe.lastError())
+                        .contains(QStringLiteral("dead0000"), Qt::CaseInsensitive));
         probe.close();
         server.stopServer();
         server.wait();
@@ -225,7 +242,7 @@ private slots:
         server.start();
         GdbRemoteProbe probe;
         QVERIFY(probe.open(server.port(), 3000));
-        quint32 value = 0;
+        std::uint32_t value = 0;
         QVERIFY(probe.readRegister(Probe::PC, &value));
         QCOMPARE(value, 0x1122330Fu);
         QVERIFY(probe.writeRegister(Probe::XPSR, 0x01000000));
@@ -286,7 +303,7 @@ private slots:
         QVERIFY(probe.open(server.port(), 3000));
         // 假服务器没有重发功能，所以只检查：坏校验和的回复让这次调用失败，而不是返回错误数据
         server.corruptNextChecksum = true;
-        quint32 value = 0;
+        std::uint32_t value = 0;
         QVERIFY(!probe.readRegister(Probe::R0, &value));
         probe.close();
         server.stopServer();
@@ -301,7 +318,7 @@ private slots:
         GdbRemoteProbe probe;
         QVERIFY(probe.open(server.port(), 3000));
         QVERIFY(probe.writeRegister(Probe::XPSR, 0x01000000));
-        quint32 value = 0;
+        std::uint32_t value = 0;
         QVERIFY(probe.readRegister(Probe::XPSR, &value));
         probe.close();
         server.stopServer();
@@ -312,24 +329,24 @@ private slots:
 
     void parsesRegisterMap()
     {
-        const QHash<int, int> sequential = GdbRemoteProbe::parseRegisterMap(
-                QStringLiteral("<target><feature><reg name=\"r0\"/><reg name=\"r1\"/><reg name=\"sp\"/>"
-                               "<reg name=\"pc\"/><reg name=\"xpsr\" regnum=\"25\"/><reg name=\"msp\"/></feature></target>"));
-        QCOMPARE(sequential.value(Probe::R1), 1);
-        QCOMPARE(sequential.value(Probe::SP), 2);
-        QCOMPARE(sequential.value(Probe::PC), 3);
-        QCOMPARE(sequential.value(Probe::XPSR), 25); // regnum 改写编号
-        QVERIFY(!sequential.contains(Probe::LR));
+        const std::map<int, int> sequential = GdbRemoteProbe::parseRegisterMap(
+                "<target><feature><reg name=\"r0\"/><reg name=\"r1\"/><reg name=\"sp\"/>"
+                "<reg name=\"pc\"/><reg name=\"xpsr\" regnum=\"25\"/><reg name=\"msp\"/></feature></target>");
+        QCOMPARE(sequential.at(Probe::R1), 1);
+        QCOMPARE(sequential.at(Probe::SP), 2);
+        QCOMPARE(sequential.at(Probe::PC), 3);
+        QCOMPARE(sequential.at(Probe::XPSR), 25); // regnum 改写编号
+        QVERIFY(sequential.find(Probe::LR) == sequential.end());
 
         // 主文件用 xi:include 引入寄存器定义，编号接着往下数
-        const QHash<int, int> included = GdbRemoteProbe::parseRegisterMap(
-                QStringLiteral("<target xmlns:xi=\"http://www.w3.org/2001/XInclude\"><xi:include href=\"core.xml\"/></target>"),
-                [](const QString &href) {
-                    return href == QLatin1String("core.xml")
-                            ? QStringLiteral("<feature><reg name=\"r0\"/><reg name=\"xpsr\"/></feature>")
-                            : QString();
+        const std::map<int, int> included = GdbRemoteProbe::parseRegisterMap(
+                "<target xmlns:xi=\"http://www.w3.org/2001/XInclude\"><xi:include href=\"core.xml\"/></target>",
+                [](const std::string &href) {
+                    return href == "core.xml"
+                            ? std::string("<feature><reg name=\"r0\"/><reg name=\"xpsr\"/></feature>")
+                            : std::string();
                 });
-        QCOMPARE(included.value(Probe::XPSR), 1);
+        QCOMPARE(included.at(Probe::XPSR), 1);
     }
 
     void batchRegisterAccess()
@@ -341,7 +358,8 @@ private slots:
         QVERIFY2(probe.writeRegisters({{Probe::R0, 1}, {Probe::R1, 2}, {Probe::PC, 0x20000010}}),
                  probe.lastError().c_str());
         std::vector<std::uint32_t> values;
-        QVERIFY2(probe.readRegisters({Probe::PC, Probe::R0}, &values), probe.lastError().c_str());
+        QVERIFY2(probe.readRegisters({Probe::PC, Probe::R0}, &values),
+                 probe.lastError().c_str());
         QCOMPARE(values.size(), std::size_t(2));
         QCOMPARE(values[0], std::uint32_t(0x1122330Fu));
         QCOMPARE(values[1], std::uint32_t(0x11223300u));
@@ -365,7 +383,7 @@ private slots:
         QVERIFY(probe.resume());
         // waitHalted 是同步阻塞的，没有事件循环，所以用另一个线程来点"取消"
         std::thread canceller([&cancel] {
-            QThread::msleep(200);
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
             cancel = true;
         });
         QElapsedTimer timer;

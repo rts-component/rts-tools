@@ -20,8 +20,8 @@ cmake --build build
 
 常用目标：
 
-- `rts-tools`、`rts-plot`：两个可执行文件；
-- `rts-common`、`rts-flash`：静态库（`rts-flash` 包含 ARM Flash、ARM Debug 与 ARM Memory Analyzer 的非界面逻辑）；
+- `rts-tools`、`rts-plot`、`rts-mem-analyzer`、`Flasher_cli`：可执行文件；
+- `rts-common`、`rts-flash`、`rts-analyzer-cli`、`rts-flasher-cli`：静态库（`rts-flash` 包含 ARM Debug 的非界面逻辑；`rts-analyzer-cli` 与 `rts-flasher-cli` 分别为 ARM Memory Analyzer 与 Flasher 的纯标准 C++ 核心，不依赖 Qt）；
 - `update_translations`：用 lupdate 把界面文字提取到 `.ts`；
 - `package`：在 Linux 上生成 deb 包（需 Release 配置）；
 - `test`：调用 ctest 运行测试。
@@ -54,10 +54,10 @@ ctest --test-dir build -R test_protocolparser --output-on-failure
 | `test_unpackrowlist` | 行列表增删、值保留与命中测试（需 QApplication） |
 | `test_updatechecker` | 版本比较与 Release 解析（不发网络请求） |
 | `test_jlinkdevicelist` | J-Link 设备列表解析 |
-| `test_flmfile` | FLM 解析 |
+| `test_flmfile` | FLM 解析与固件镜像解析（纯标准 C++ 核心） |
 | `test_armdebug` | ELF 数据符号提取、DWARF 类型/数组/结构体解析、变量值格式与数值转换 |
-| `test_flashalgo` | 烧录算法执行（假探针） |
-| `test_gdbremoteprobe` | GDB 远程协议（本机假服务端） |
+| `test_flashalgo` | Flasher 烧录算法执行（假探针，纯标准 C++ 核心） |
+| `test_gdbremoteprobe` | Flasher GDB 远程协议（本机假服务端） |
 | `test_mem_analyzer_cli` | ARM Memory Analyzer 纯 C++ 核心（界面与命令行共用）：ELF 节/符号提取与过滤、GNU ld 与 Keil armlink MAP 的内存区域/输入节/符号解析、`.data` 加载镜像计入 FLASH、区域推断、map 符号回退、无 MAP 时的 DWARF 源文件归属与 JSON 输出 |
 
 需要窗口的测试在 `tests/CMakeLists.txt` 中设置了 `QT_QPA_PLATFORM=offscreen`；在无显示环境

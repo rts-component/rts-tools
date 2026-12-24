@@ -6,17 +6,20 @@ applyTo: "**"
 
 ## 目标与进程模型
 
-仓库包含三个可执行文件和三个静态库：
+仓库包含四个可执行文件和四个静态库：
 
-- `rts-tools`：主程序，负责串口 / RTT 收发、日志与高亮、解包与组包、ARM Flash 烧录、
+- `rts-tools`：主程序，负责串口 / RTT 收发、日志与高亮、解包与组包、Flasher 烧录、
   ARM Debug 在线变量监视、ARM Memory Analyzer 构建内存分析，并把勾选曲线的采样点通过本地管道送出。
+- `Flasher_cli`：Flasher 命令行版，供脚本或外部工具完成烧录/擦除/校验，不链接 Qt。
 - `rts-mem-analyzer`：ARM Memory Analyzer 命令行版，供脚本或 VS Code 插件等外部工具调用，不链接 Qt。
 - `rts-plot`：独立曲线查看器进程。解包面板的每一行（组）对应一个 `rts-plot` 进程，
   进程隔离使单个图表崩溃不影响串口接收、日志和解包。
 - `rts-common`（静态库）：可执行文件共用的管道协议、端点清单、JSON 存储、路径、
   翻译、J-Link 设备列表与路径查找。
-- `rts-flash`（静态库）：ARM Flash 烧录与 ARM Debug 在线监视的非界面逻辑，
-  便于单元测试直接链接。
+- `rts-flash`（静态库）：ARM Debug 在线监视的非界面逻辑（ELF/DWARF 符号与变量解析等），
+  便于单元测试直接链接；探针与 GDB Server 管理复用 `rts-flasher-cli`。
+- `rts-flasher-cli`（静态库）：Flasher 的纯标准 C++ 烧录核心（固件/FLM 解析、GDB 远程协议、
+  探针服务器与外部进程管理、烧录算法执行），界面版、`Flasher_cli` 与单元测试共用，不依赖 Qt。
 - `rts-analyzer-cli`（静态库）：ARM Memory Analyzer 的纯标准 C++ 解析/统计核心，
   界面版与命令行版共用，不依赖 Qt。
 
@@ -28,7 +31,8 @@ applyTo: "**"
 | `unpack/` | 解包：`csvparser` 文本 CSV 行；`protocolparser` 二进制帧定义、切帧、校验、位分组与组包；`unpackconfig` 配置模型与 JSON；`UnpackPanel` 面板与曲线同步；`UnpackRowList` 行列表控件；`protocol*`/`*dialog` 编辑对话框 |
 | `pack/` | 组包发送：`PackConfig`/`PackFormat`/`PackRow` 配置模型与 JSON；`PackPanel` 发送列表、格式管理、连续发送与结束符 |
 | `highlight/` | 接收日志高亮规则模型与编辑对话框 |
-| `flash/` | ARM Flash：`armflashpanel` 界面；`armdebugpanel` 在线变量监视界面；`armdebugselectdialog` 符号选择弹窗；`armdebug` 符号取值/格式化与监视线程；`dwarf` DWARF 变量类型与源文件行号解析；`firmwareimage`、`elf32`、`flmfile` 固件/算法/符号解析；`probe`、`gdbremoteprobe`、`probeserver` GDB 远程协议与探针；`flashalgo` 算法执行；`flashworker` 后台线程 |
+| `flasher/` | Flasher：`flasherpanel` 烧录界面；`flasherrunner` 后台线程适配层（调用 `FlasherCli::runFlash()`）；`cli/` 为纯标准 C++ 核心：`flasher` 全流程编排、`flashalgo` 算法执行、`firmwareimage`/`elf32`/`flmfile` 固件与算法解析、`gdbremoteprobe`/`probeserver`/`probe`/`process` GDB 远程协议、探针与进程管理、`main.cpp` 命令行入口 |
+| `flash/` | ARM Debug：`armdebugpanel` 在线变量监视界面；`armdebugselectdialog` 符号选择弹窗；`armdebug` 符号取值/格式化与监视线程；`dwarf` DWARF 变量类型与源文件行号解析；`elf32` 符号解析 |
 | `analyzer/` | ARM Memory Analyzer：`cli/` 为纯标准 C++ 的 ELF/AXF、DWARF、GNU ld / Keil armlink MAP 解析核心（界面版与命令行版共用）；`armmemoryanalyzerpanel` 界面调用该核心，提供 Memory Layout 与 By File 两种视图及表头排序 |
 | `common/` | 共享基础设施：`plotprotocol` 帧编解码与拆帧；`plotendpoints` 端点清单 JSON；`plotpaths` 可执行文件与数据目录；`jsonstore` 统一 JSON 读写与设置导入导出；`translation` 界面语言；`dialog` 独立顶层对话框基类（拖动/缩放不影响主界面）；`jlinkdevicelist` / `jlinkpaths` J-Link 支持 |
 | `plot/server/` | 主程序侧：`PlotServer` 管理每条管道的服务端、系列、热数据与重连补发；`PlotLauncher` 拉起和回收 `rts-plot` 进程 |
@@ -73,13 +77,16 @@ applyTo: "**"
   经 `sendBytes()` 写入串口或 RTT；回环模式下同时进入接收路径。
 - 周期发送由定时器驱动，发送区状态延迟落盘。
 
-### RTT 与 Flash
+### RTT 与 Flasher
 
 - `RttSession` 启动 J-Link（`JLinkExe`）或 OpenOCD（DAPLink）进程并连接其本地 RTT 端口，
-  成功后把 socket 作为与串口一致的 `QIODevice` 使用。
-- `ArmFlashPanel` 只负责输入校验与状态显示，任务在 `FlashWorker` 独立线程执行：
-  解析固件（`firmwareimage`/`elf32`）与 FLM 算法（`flmfile`），通过 `GdbRemoteProbe`
-  与探针/OpenOCD 交互，由 `FlashAlgo` 在目标 RAM 中加载并运行烧录算法。
+  成功后把 socket 作为与串口一致的 `QIODevice` 使用；OpenOCD 路径与命令行参数来自
+  `FlasherCli::ProbeServer`。
+- `FlasherPanel` 只负责输入校验与状态显示，`FlasherRunner` 在独立线程调用纯标准 C++ 的
+  `FlasherCli::runFlash()`；`Flasher_cli` 命令行版也调用同一核心。核心解析固件
+  （`firmwareimage`/`elf32`）与 FLM 算法（`flmfile`），通过 `GdbRemoteProbe` 与探针/
+  OpenOCD 交互，由 `FlashAlgo` 在目标 RAM 中加载并运行烧录算法；J-Link 自带下载走
+  J-Link Commander。
 
 ### ARM Debug
 
@@ -96,8 +103,8 @@ applyTo: "**"
   绘图期间锁定曲线选择（以及已绘制条目的刷新和格式），关闭曲线窗口后解锁。选中状态、刷新状态与
   曲线预选按稳定路径 key 持久化。
   DWARF 变量定义只带 `DW_AT_specification` 时会从声明 DIE 继承名称和类型，保证按地址也能匹配到类型。
-- 连接时 `ArmDebugWorker` 在独立线程启动 `ProbeServer`（J-Link 带 `-nohalt`，DAPLink 走
-  OpenOCD），`GdbRemoteProbe` attach 后让目标继续运行，按周期读取选中符号地址的内存并回传；
+- 连接时 `ArmDebugWorker` 在独立线程启动 `FlasherCli::ProbeServer`（J-Link 带 `-nohalt`，DAPLink 走
+  OpenOCD），`FlasherCli::GdbRemoteProbe` attach 后让目标继续运行，按周期读取选中符号地址的内存并回传；
   断开时只 detach，不打断目标程序。连接后还会读取 ELF 原地加载段开头与目标 flash 比较，
   不一致时在状态栏提示 ELF 与目标固件不匹配，避免把另一份固件的内存误显示为当前符号值。
 - 数值格式（十进制/二进制/十六进制）且类型为标量/枚举、不超过 8 字节的符号可勾选曲线，

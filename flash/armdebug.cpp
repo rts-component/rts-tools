@@ -1,7 +1,7 @@
 #include "flash/armdebug.h"
 
-#include "flash/gdbremoteprobe.h"
-#include "flash/probeserver.h"
+#include "flasher/cli/gdbremoteprobe.h"
+#include "flasher/cli/probeserver.h"
 
 #include <QElapsedTimer>
 #include <QMutexLocker>
@@ -350,28 +350,28 @@ void ArmDebugWorker::setIntervalMs(int intervalMs)
 
 void ArmDebugWorker::run(const ArmDebugRequest &request)
 {
-    ProbeServer::Config config;
-    config.kind = request.dapLink ? ProbeServer::Kind::OpenOcdCmsisDap
-                                  : ProbeServer::Kind::JLink;
-    config.device = request.device;
+    FlasherCli::ProbeServer::Config config;
+    config.kind = request.dapLink ? FlasherCli::ProbeServer::Kind::OpenOcdCmsisDap
+                                  : FlasherCli::ProbeServer::Kind::JLink;
+    config.device = request.device.toStdString();
     config.speedKHz = request.speedKHz;
     config.noHalt = true;
 
-    ProbeServer server;
-    QString error;
-    if (!server.start(config, &error)) {
-        emit failed(error);
+    FlasherCli::ProbeServer server;
+    std::string startError;
+    if (!server.start(config, &startError)) {
+        emit failed(QString::fromStdString(startError));
         emit finished();
         return;
     }
 
-    GdbRemoteProbe probe;
+    FlasherCli::GdbRemoteProbe probe;
     probe.setCancelCheck([this] { return m_cancel.load(); });
     probe.setLeaveRunningOnClose(true);
     if (!probe.open(server.port(), 10000, [&server] { return server.isAlive(); })) {
         const bool cancelled = m_cancel.load();
         QString message = QString::fromStdString(probe.lastError());
-        const QString output = server.output().trimmed();
+        const QString output = QString::fromStdString(server.output()).trimmed();
         if (!output.isEmpty())
             message += QStringLiteral("\n\n") + output;
         probe.close();

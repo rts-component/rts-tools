@@ -318,7 +318,7 @@ void SerialPanel::changeEvent(QEvent *event)
         // LanguageChange 只发给顶层窗口，解包面板要自己再刷一遍
         ui->unpackPanel->retranslateUi();
         ui->packPanel->retranslateUi();
-        ui->armFlashPanel->retranslateUi();
+        ui->flasherPanel->retranslateUi();
         ui->armDebugPanel->retranslateUi();
         ui->armMemoryAnalyzerPanel->retranslateUi();
     }

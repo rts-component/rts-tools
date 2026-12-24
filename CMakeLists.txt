@@ -44,7 +44,7 @@ target_include_directories(rts-common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(rts-common PUBLIC Qt::Core Qt::Gui)
 rts_enable_warnings(rts-common)
 
-# ARM Flash 烧录的非界面部分：FLM/固件解析、GDB 探针、算法执行；单元测试也链接它
+# ARM Debug 在线监视与 ARM Memory Analyzer 的 ELF/DWARF 解析；单元测试也链接它
 add_library(rts-flash STATIC
     flash/armdebug.cpp
     flash/armdebug.h
@@ -52,23 +52,44 @@ add_library(rts-flash STATIC
     flash/dwarf.h
     flash/elf32.cpp
     flash/elf32.h
-    flash/flmfile.cpp
-    flash/flmfile.h
-    flash/firmwareimage.cpp
-    flash/firmwareimage.h
-    flash/probe.h
-    flash/gdbremoteprobe.cpp
-    flash/gdbremoteprobe.h
-    flash/probeserver.cpp
-    flash/probeserver.h
-    flash/flashalgo.cpp
-    flash/flashalgo.h
-    flash/flashworker.cpp
-    flash/flashworker.h
 )
 target_include_directories(rts-flash PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(rts-flash PUBLIC Qt::Core Qt::Network rts-common)
+target_link_libraries(rts-flash PUBLIC Qt::Core Qt::Network rts-common PRIVATE rts-flasher-cli)
 rts_enable_warnings(rts-flash)
+
+# Flasher 的纯标准 C++ 烧录核心（FLM/固件解析、GDB 协议、探针服务器、算法执行）。
+# 不依赖 Qt；界面版、Flasher_cli 和单元测试共用。
+add_library(rts-flasher-cli STATIC
+    flasher/cli/elf32.cpp
+    flasher/cli/elf32.h
+    flasher/cli/flmfile.cpp
+    flasher/cli/flmfile.h
+    flasher/cli/firmwareimage.cpp
+    flasher/cli/firmwareimage.h
+    flasher/cli/probe.h
+    flasher/cli/process.cpp
+    flasher/cli/process.h
+    flasher/cli/gdbremoteprobe.cpp
+    flasher/cli/gdbremoteprobe.h
+    flasher/cli/probeserver.cpp
+    flasher/cli/probeserver.h
+    flasher/cli/flashalgo.cpp
+    flasher/cli/flashalgo.h
+    flasher/cli/flasher.cpp
+    flasher/cli/flasher.h
+)
+target_include_directories(rts-flasher-cli PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+if(WIN32)
+    target_link_libraries(rts-flasher-cli PUBLIC ws2_32 advapi32)
+endif()
+rts_enable_warnings(rts-flasher-cli)
+
+add_executable(Flasher_cli
+    flasher/cli/main.cpp
+)
+target_link_libraries(Flasher_cli PRIVATE rts-flasher-cli)
+target_compile_definitions(Flasher_cli PRIVATE RTS_TOOLS_VERSION="${PROJECT_VERSION}")
+rts_enable_warnings(Flasher_cli)
 
 qt_add_executable(rts-tools
     WIN32 MACOSX_BUNDLE
@@ -113,8 +134,10 @@ qt_add_executable(rts-tools
     pack/packpanel.h
     pack/packformatsdialog.cpp
     pack/packformatsdialog.h
-    flash/armflashpanel.cpp
-    flash/armflashpanel.h
+    flasher/flasherpanel.cpp
+    flasher/flasherpanel.h
+    flasher/flasherrunner.cpp
+    flasher/flasherrunner.h
     flash/armdebugpanel.cpp
     flash/armdebugpanel.h
     flash/armdebugselectdialog.cpp
@@ -241,6 +264,7 @@ qt_add_translations(
 target_link_libraries(rts-tools
     PRIVATE
         rts-flash
+        rts-flasher-cli
         rts-analyzer-cli
         Qt::Core
         Qt::Widgets
@@ -282,7 +306,7 @@ if(UNIX AND NOT APPLE)
         BUILD_WITH_INSTALL_RPATH OFF)
 endif()
 
-install(TARGETS rts-tools rts-plot rts-mem-analyzer
+install(TARGETS rts-tools rts-plot rts-mem-analyzer Flasher_cli
     BUNDLE  DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -300,7 +324,7 @@ if(UNIX AND NOT APPLE)
             DESTINATION share/doc/rts-tools)
     install(CODE "
         file(MAKE_DIRECTORY \"\$ENV{DESTDIR}/usr/bin\")
-        foreach(app rts-tools rts-plot rts-mem-analyzer)
+        foreach(app rts-tools rts-plot rts-mem-analyzer Flasher_cli)
             file(CREATE_LINK ${CMAKE_INSTALL_PREFIX}/bin/\${app} \"\$ENV{DESTDIR}/usr/bin/\${app}\" SYMBOLIC)
         endforeach()
     ")

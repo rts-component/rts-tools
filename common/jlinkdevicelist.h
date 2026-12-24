@@ -10,7 +10,7 @@ class QProcess;
 class QStringListModel;
 
 // J-Link 支持的芯片型号列表：由 JLinkExe 的 ExpDevList 导出成 CSV 缓存在设置目录，
-// RTT 设置和 ARM Flash 页共用同一份缓存
+// RTT 设置和 Flasher 页共用同一份缓存
 class JLinkDeviceList : public QObject
 {
     Q_OBJECT

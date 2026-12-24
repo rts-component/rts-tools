@@ -1,8 +1,11 @@
-#include "flash/armflashpanel.h"
+#include "flasher/flasherpanel.h"
 
+#include "flasher/flasherrunner.h"
+#include "flasher/cli/flasher.h"
 #include "common/jlinkdevicelist.h"
 #include "common/jsonstore.h"
 
+#include <QAbstractItemModel>
 #include <QCheckBox>
 #include <QColor>
 #include <QPalette>
@@ -20,6 +23,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QMetaObject>
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPushButton>
@@ -27,11 +31,13 @@
 #include <QThread>
 #include <QVBoxLayout>
 
+using FlashRequest = FlasherCli::FlashRequest;
+
 namespace {
 
 QString configPath()
 {
-    return JsonStore::settingsPath(QStringLiteral("arm_flash.json"));
+    return JsonStore::settingsPath(QStringLiteral("flasher.json"));
 }
 
 QString hexText(quint32 value)
@@ -56,18 +62,16 @@ const QColor kProgressFailed(0xd3, 0x2f, 0x2f);
 } // namespace
 
 // 用调色板改填充色而不是样式表：样式表会让进度条丢掉原生的立体效果和居中文字
-void ArmFlashPanel::setProgressColor(const QColor &color)
+void FlasherPanel::setProgressColor(const QColor &color)
 {
     QPalette palette = m_progress->palette();
     palette.setColor(QPalette::Highlight, color);
     m_progress->setPalette(palette);
 }
 
-ArmFlashPanel::ArmFlashPanel(QWidget *parent)
+FlasherPanel::FlasherPanel(QWidget *parent)
     : QWidget(parent)
 {
-    qRegisterMetaType<FlashRequest>("FlashRequest");
-
     m_firmwareLabel = new QLabel(this);
     m_firmwareEdit = new QLineEdit(this);
     m_browseButton = new QPushButton(this);
@@ -163,25 +167,24 @@ ArmFlashPanel::ArmFlashPanel(QWidget *parent)
         m_chipRefreshButton->setText(refreshing ? tr("Updating...") : tr("Update list"));
     });
     m_deviceList->load();
-    connect(m_chipEdit, &QLineEdit::textChanged, this, &ArmFlashPanel::updateRamFields);
-    connect(m_probeCombo, &QComboBox::currentIndexChanged, this, &ArmFlashPanel::updateProbeFields);
+    connect(m_chipEdit, &QLineEdit::textChanged, this, &FlasherPanel::updateRamFields);
+    connect(m_probeCombo, &QComboBox::currentIndexChanged, this, &FlasherPanel::updateProbeFields);
     connect(m_ramAddressEdit, &QLineEdit::textEdited, this, [this](const QString &text) { m_manualRamAddress = text; });
     connect(m_ramSizeEdit, &QLineEdit::textEdited, this, [this](const QString &text) { m_manualRamSize = text; });
-    connect(m_deviceList->model(), &QAbstractItemModel::modelReset, this, &ArmFlashPanel::updateRamFields);
+    connect(m_deviceList->model(), &QAbstractItemModel::modelReset, this, &FlasherPanel::updateRamFields);
 
     m_thread = new QThread(this);
-    m_worker = new FlashWorker;
-    m_worker->moveToThread(m_thread);
-    connect(m_thread, &QThread::finished, m_worker, &QObject::deleteLater);
-    connect(this, &ArmFlashPanel::startRequested, m_worker, &FlashWorker::run);
-    connect(m_worker, &FlashWorker::log, this, &ArmFlashPanel::appendLog);
-    connect(m_worker, &FlashWorker::progress, m_progress, &QProgressBar::setValue);
-    connect(m_worker, &FlashWorker::finished, this, &ArmFlashPanel::onFinished);
+    m_runner = new FlasherRunner;
+    m_runner->moveToThread(m_thread);
+    connect(m_thread, &QThread::finished, m_runner, &QObject::deleteLater);
+    connect(m_runner, &FlasherRunner::log, this, &FlasherPanel::appendLog);
+    connect(m_runner, &FlasherRunner::progress, m_progress, &QProgressBar::setValue);
+    connect(m_runner, &FlasherRunner::finished, this, &FlasherPanel::onFinished);
     m_thread->start();
 
-    connect(m_firmwareEdit, &QLineEdit::textChanged, this, &ArmFlashPanel::updateAddressVisible);
-    connect(m_browseButton, &QPushButton::clicked, this, &ArmFlashPanel::browseFirmware);
-    connect(m_flmBrowseButton, &QPushButton::clicked, this, &ArmFlashPanel::browseFlm);
+    connect(m_firmwareEdit, &QLineEdit::textChanged, this, &FlasherPanel::updateAddressVisible);
+    connect(m_browseButton, &QPushButton::clicked, this, &FlasherPanel::browseFirmware);
+    connect(m_flmBrowseButton, &QPushButton::clicked, this, &FlasherPanel::browseFlm);
     connect(m_programButton, &QPushButton::clicked, this,
             [this] { startOperation(FlashRequest::Operation::Program); });
     connect(m_eraseButton, &QPushButton::clicked, this,
@@ -190,7 +193,7 @@ ArmFlashPanel::ArmFlashPanel(QWidget *parent)
             [this] { startOperation(FlashRequest::Operation::Verify); });
     connect(m_cancelButton, &QPushButton::clicked, this, [this] {
         m_cancelButton->setEnabled(false);
-        m_worker->cancel();
+        m_runner->cancel();
     });
 
     loadConfig();
@@ -199,11 +202,11 @@ ArmFlashPanel::ArmFlashPanel(QWidget *parent)
     retranslateUi();
 }
 
-ArmFlashPanel::~ArmFlashPanel()
+FlasherPanel::~FlasherPanel()
 {
     saveConfig();
     if (m_busy)
-        m_worker->cancel();
+        m_runner->cancel();
     m_thread->quit();
     // 取消在连接、等内核停下和擦写循环里都会很快响应；等不到就强制结束，免得带着运行中的线程析构直接中止程序
     if (!m_thread->wait(30000)) {
@@ -213,7 +216,7 @@ ArmFlashPanel::~ArmFlashPanel()
 }
 
 // 已选了固件、且不是自带地址的 .hex/.elf/.axf，就当 .bin 处理，需要用户给出写入地址
-bool ArmFlashPanel::isBinFirmware() const
+bool FlasherPanel::isBinFirmware() const
 {
     const QString path = m_firmwareEdit->text().trimmed();
     if (path.isEmpty())
@@ -224,14 +227,14 @@ bool ArmFlashPanel::isBinFirmware() const
 }
 
 // 起始地址只在 .bin 时才显示
-void ArmFlashPanel::updateAddressVisible()
+void FlasherPanel::updateAddressVisible()
 {
     const bool needed = isBinFirmware();
     m_addressLabel->setVisible(needed);
     m_addressEdit->setVisible(needed);
 }
 
-void ArmFlashPanel::browseFirmware()
+void FlasherPanel::browseFirmware()
 {
     const QString path = QFileDialog::getOpenFileName(
         this, tr("Select firmware"), m_firmwareEdit->text(),
@@ -240,7 +243,7 @@ void ArmFlashPanel::browseFirmware()
         m_firmwareEdit->setText(path);
 }
 
-void ArmFlashPanel::browseFlm()
+void FlasherPanel::browseFlm()
 {
     const QString path = QFileDialog::getOpenFileName(
         this, tr("Select flash algorithm"), m_flmEdit->text(),
@@ -249,30 +252,33 @@ void ArmFlashPanel::browseFlm()
         m_flmEdit->setText(path);
 }
 
-bool ArmFlashPanel::buildRequest(FlashRequest::Operation operation, FlashRequest *request,
+bool FlasherPanel::buildRequest(FlashRequest::Operation operation, FlashRequest *request,
                                  QString *error) const
 {
     using Operation = FlashRequest::Operation;
     FlashRequest r;
+    const QString firmwarePath = m_firmwareEdit->text().trimmed();
+    const QString flmPath = m_flmEdit->text().trimmed();
+    const QString device = m_chipEdit->text().trimmed();
     r.operation = operation;
-    r.firmwarePath = m_firmwareEdit->text().trimmed();
-    r.flmPath = m_flmEdit->text().trimmed();
-    r.device = m_chipEdit->text().trimmed();
+    r.firmwarePath = firmwarePath.toStdString();
+    r.flmPath = flmPath.toStdString();
+    r.device = device.toStdString();
     r.probe = isDapLink() ? FlashRequest::ProbeType::DapLink : FlashRequest::ProbeType::JLink;
     r.speedKHz = m_speedCombo->currentData().toInt();
     r.runAfter = m_runAfterCheck->isChecked();
 
-    if (operation != Operation::Erase && !QFile::exists(r.firmwarePath)) {
+    if (operation != Operation::Erase && !QFile::exists(firmwarePath)) {
         *error = tr("Select an existing firmware file");
         return false;
     }
     // J-Link 且芯片在它的支持列表里：直接用 J-Link 自带的下载，不需要 FLM
-    r.useJLinkCommander = operation != Operation::Verify && usesJLinkBuiltin(r.device);
-    if (operation != Operation::Verify && !r.useJLinkCommander && !QFile::exists(r.flmPath)) {
+    r.useJLinkCommander = operation != Operation::Verify && usesJLinkBuiltin(device);
+    if (operation != Operation::Verify && !r.useJLinkCommander && !QFile::exists(flmPath)) {
         *error = tr("Select an existing FLM file");
         return false;
     }
-    if (r.probe == FlashRequest::ProbeType::JLink && r.device.isEmpty()) {
+    if (r.probe == FlashRequest::ProbeType::JLink && r.device.empty()) {
         *error = tr("Enter the chip name (for example STM32F103C8)");
         return false;
     }
@@ -290,7 +296,7 @@ bool ArmFlashPanel::buildRequest(FlashRequest::Operation operation, FlashRequest
 
     // RAM：芯片在 J-Link 列表里就用列表的值（界面上不可改）；否则用手填的，
     // 没填起始地址就用默认起点，没填大小就不限（按算法实际需要）
-    const JLinkDeviceList::RamArea listed = ramAreaFromList(r.device);
+    const JLinkDeviceList::RamArea listed = ramAreaFromList(device);
     if (listed.isValid()) {
         r.ramAddress = listed.address;
         r.ramSize = listed.size;
@@ -310,23 +316,23 @@ bool ArmFlashPanel::buildRequest(FlashRequest::Operation operation, FlashRequest
     return true;
 }
 
-bool ArmFlashPanel::isDapLink() const
+bool FlasherPanel::isDapLink() const
 {
     return m_probeCombo->currentText() == QLatin1String("DAPLink");
 }
 
-bool ArmFlashPanel::usesJLinkBuiltin(const QString &device) const
+bool FlasherPanel::usesJLinkBuiltin(const QString &device) const
 {
     return !isDapLink() && ramAreaFromList(device).isValid();
 }
 
 // 芯片列表来自 J-Link，DAPLink 不用它
-JLinkDeviceList::RamArea ArmFlashPanel::ramAreaFromList(const QString &device) const
+JLinkDeviceList::RamArea FlasherPanel::ramAreaFromList(const QString &device) const
 {
     return isDapLink() ? JLinkDeviceList::RamArea() : m_deviceList->ramArea(device);
 }
 
-void ArmFlashPanel::updateProbeFields()
+void FlasherPanel::updateProbeFields()
 {
     const bool dapLink = isDapLink();
     // DAPLink 不需要芯片名，整行隐藏
@@ -340,7 +346,7 @@ void ArmFlashPanel::updateProbeFields()
 }
 
 // 芯片在 J-Link 列表里时用 J-Link 自带的下载，FLM 用不到
-void ArmFlashPanel::updateFlmFields()
+void FlasherPanel::updateFlmFields()
 {
     const bool builtin = usesJLinkBuiltin(m_chipEdit->text().trimmed());
     const bool enabled = !m_busy && !builtin;
@@ -351,7 +357,7 @@ void ArmFlashPanel::updateFlmFields()
     m_flmBrowseButton->setEnabled(enabled);
 }
 
-void ArmFlashPanel::updateRamFields()
+void FlasherPanel::updateRamFields()
 {
     const JLinkDeviceList::RamArea listed = ramAreaFromList(m_chipEdit->text().trimmed());
     if (listed.isValid()) {
@@ -376,27 +382,29 @@ void ArmFlashPanel::updateRamFields()
     m_ramSizeLabel->setEnabled(editable);
 }
 
-void ArmFlashPanel::startOperation(FlashRequest::Operation operation)
+void FlasherPanel::startOperation(FlashRequest::Operation operation)
 {
     if (m_busy)
         return;
     FlashRequest request;
     QString error;
     if (!buildRequest(operation, &request, &error)) {
-        QMessageBox::warning(this, tr("ARM Flash"), error);
+        QMessageBox::warning(this, tr("Flasher"), error);
         return;
     }
     saveConfig();
     m_log->clear();
     m_progress->setValue(0);
     setProgressColor(kProgressOk);
-    m_worker->resetCancel(); // 必须在入队之前，这样排队期间点的取消不会被 run() 清掉
+    m_runner->resetCancel(); // 必须在入队之前，这样排队期间点的取消不会被 run() 清掉
     m_elapsed.start();
     setBusy(true);
-    emit startRequested(request);
+    FlasherRunner *runner = m_runner;
+    QMetaObject::invokeMethod(runner, [runner, request] { runner->run(request); },
+                              Qt::QueuedConnection);
 }
 
-void ArmFlashPanel::onFinished(bool success, const QString &message)
+void FlasherPanel::onFinished(bool success, const QString &message)
 {
     setBusy(false);
     if (success) {
@@ -410,7 +418,7 @@ void ArmFlashPanel::onFinished(bool success, const QString &message)
     appendLog(tr("Elapsed time: %1 s").arg(m_elapsed.elapsed() / 1000.0, 0, 'f', 2));
 }
 
-void ArmFlashPanel::setBusy(bool busy)
+void FlasherPanel::setBusy(bool busy)
 {
     m_busy = busy;
     for (QWidget *widget : {static_cast<QWidget *>(m_programButton), static_cast<QWidget *>(m_eraseButton),
@@ -424,12 +432,12 @@ void ArmFlashPanel::setBusy(bool busy)
     m_cancelButton->setEnabled(busy);
 }
 
-void ArmFlashPanel::appendLog(const QString &text)
+void FlasherPanel::appendLog(const QString &text)
 {
     m_log->appendPlainText(text);
 }
 
-void ArmFlashPanel::loadConfig()
+void FlasherPanel::loadConfig()
 {
     const QJsonObject o = JsonStore::read(configPath()).object();
     if (o.isEmpty())
@@ -449,7 +457,7 @@ void ArmFlashPanel::loadConfig()
     m_runAfterCheck->setChecked(o.value(QStringLiteral("runAfter")).toBool(true));
 }
 
-void ArmFlashPanel::saveConfig() const
+void FlasherPanel::saveConfig() const
 {
     QJsonObject o;
     o.insert(QStringLiteral("firmware"), m_firmwareEdit->text());
@@ -461,10 +469,10 @@ void ArmFlashPanel::saveConfig() const
     o.insert(QStringLiteral("ramAddress"), m_manualRamAddress);
     o.insert(QStringLiteral("ramSize"), m_manualRamSize);
     o.insert(QStringLiteral("runAfter"), m_runAfterCheck->isChecked());
-    JsonStore::write(configPath(), QJsonDocument(o), "ARM Flash setting");
+    JsonStore::write(configPath(), QJsonDocument(o), "Flasher setting");
 }
 
-void ArmFlashPanel::retranslateUi()
+void FlasherPanel::retranslateUi()
 {
     m_firmwareLabel->setText(tr("Firmware"));
     m_firmwareEdit->setPlaceholderText(tr("Path to .bin / .hex / .elf"));

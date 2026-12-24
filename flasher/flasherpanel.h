@@ -1,8 +1,8 @@
-#ifndef ARMFLASHPANEL_H
-#define ARMFLASHPANEL_H
+#ifndef FLASHERPANEL_H
+#define FLASHERPANEL_H
 
 #include "common/jlinkdevicelist.h"
-#include "flash/flashworker.h"
+#include "flasher/cli/flasher.h"
 
 #include <QElapsedTimer>
 #include <QWidget>
@@ -16,22 +16,20 @@ class QPlainTextEdit;
 class QProgressBar;
 class QPushButton;
 class QThread;
+class FlasherRunner;
 
-// ARM Flash 烧录页：选固件和 FLM 算法，经 J-Link 把算法下载到目标 RAM 里执行完成烧录/擦除/校验。
-// 实际工作在 FlashWorker（独立线程）里，这里只负责输入检查、状态和日志显示。
-class ArmFlashPanel : public QWidget
+// Flasher 烧录页：选固件和 FLM 算法，经 J-Link 把算法下载到目标 RAM 里执行完成烧录/擦除/校验。
+// 实际工作在 FlasherRunner（独立线程）里调用纯标准 C++ 的 Flasher_cli 核心，这里只负责输入检查、状态和日志显示。
+class FlasherPanel : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit ArmFlashPanel(QWidget *parent = nullptr);
-    ~ArmFlashPanel() override;
+    explicit FlasherPanel(QWidget *parent = nullptr);
+    ~FlasherPanel() override;
 
     // 切换界面语言后重新设置所有界面文字
     void retranslateUi();
-
-signals:
-    void startRequested(const FlashRequest &request);
 
 private:
     void browseFirmware();
@@ -44,8 +42,9 @@ private:
     void updateRamFields();
     void updateFlmFields();
     bool usesJLinkBuiltin(const QString &device) const;
-    void startOperation(FlashRequest::Operation operation);
-    bool buildRequest(FlashRequest::Operation operation, FlashRequest *request, QString *error) const;
+    void startOperation(FlasherCli::FlashRequest::Operation operation);
+    bool buildRequest(FlasherCli::FlashRequest::Operation operation,
+                      FlasherCli::FlashRequest *request, QString *error) const;
     void onFinished(bool success, const QString &message);
     void setBusy(bool busy);
     void setProgressColor(const QColor &color);
@@ -81,7 +80,7 @@ private:
     QPlainTextEdit *m_log = nullptr;
 
     QThread *m_thread = nullptr;
-    FlashWorker *m_worker = nullptr;
+    FlasherRunner *m_runner = nullptr;
     // 手填的 RAM（芯片在 J-Link 列表里时输入框显示列表值且不可改，切走时靠这两个还原）
     QString m_manualRamAddress;
     QString m_manualRamSize;
@@ -89,4 +88,4 @@ private:
     bool m_busy = false;
 };
 
-#endif // ARMFLASHPANEL_H
+#endif // FLASHERPANEL_H
