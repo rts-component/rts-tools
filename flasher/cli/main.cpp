@@ -71,6 +71,7 @@ void printHelp()
             "  -s, --speed <kHz>          SWD clock in kHz (default 4000).\n"
             "      --jlink-commander      Use J-Link Commander's built-in flash download.\n"
             "      --no-run               Do not reset and run after programming/verifying.\n"
+            "      --timing               Print per-phase timing measurements for diagnostics.\n"
             "  -h, --help                 Displays help on commandline options.\n"
             "  -V, --version              Displays version information.\n");
 }
@@ -202,6 +203,12 @@ int main(int argc, char *argv[])
                 if (hasEquals)
                     return usageError("Option '--no-run' does not take a value.");
                 options.request.runAfter = false;
+                continue;
+            }
+            if (name == "--timing") {
+                if (hasEquals)
+                    return usageError("Option '--timing' does not take a value.");
+                options.request.timing = true;
                 continue;
             }
 

@@ -5,6 +5,7 @@
 #include "flasher/cli/gdbremoteprobe.h"
 #include "flasher/cli/probeserver.h"
 #include "flasher/cli/process.h"
+#include "flasher/cli/timing.h"
 
 #include <algorithm>
 #include <chrono>
@@ -204,6 +205,8 @@ FlashResult runFlash(const FlashRequest &request, const FlashCallbacks &callback
         if (callbacks.log)
             callbacks.log(text);
     };
+    const auto logTiming = [&emitLog](const std::string &line) { emitLog(line); };
+    PhaseTimer totalTimer("total", request.timing, logTiming);
     auto emitProgress = [&callbacks](int percent) {
         if (callbacks.progress)
             callbacks.progress(percent);
@@ -236,6 +239,7 @@ FlashResult runFlash(const FlashRequest &request, const FlashCallbacks &callback
     const bool needFirmware = request.operation != Operation::Erase;
 
     if (needFlm) {
+        PhaseTimer timer("FLM parse", request.timing, logTiming);
         if (!FlmFile::load(request.flmPath, &flm, &error))
             return done(false, error);
         emitLog("Flash algorithm: " + flm.deviceName + ", "
@@ -247,6 +251,7 @@ FlashResult runFlash(const FlashRequest &request, const FlashCallbacks &callback
 
     std::vector<FirmwareSegment> firmware;
     if (needFirmware) {
+        PhaseTimer timer("firmware parse", request.timing, logTiming);
         if (!FirmwareImage::load(request.firmwarePath, request.binAddress, &firmware, &error))
             return done(false, error);
         emitLog("Firmware: " + std::to_string(FirmwareImage::totalSize(firmware))
@@ -258,6 +263,7 @@ FlashResult runFlash(const FlashRequest &request, const FlashCallbacks &callback
 
     // 不用 FLM：先由 J-Link Commander 完成擦除/下载，之后下面的流程只做校验和复位
     if (useCommander) {
+        PhaseTimer timer("J-Link Commander", request.timing, logTiming);
         std::string commanderError;
         if (request.operation == Operation::Erase) {
             emitLog("Erasing with J-Link");
@@ -296,27 +302,30 @@ FlashResult runFlash(const FlashRequest &request, const FlashCallbacks &callback
     // 服务器端口是先探测空闲再交给它绑定的，中间可能被别的进程抢走；这种情况下服务器会立刻退出，换端口重试一次
     std::string connectError;
     bool connected = false;
-    for (int attempt = 0; attempt < 2 && !connected; ++attempt) {
-        if (dapLink)
-            emitLog("Starting OpenOCD for DAPLink");
-        else
-            emitLog("Starting J-Link GDB server for " + request.device);
-        if (!server.start(config, &error))
-            return done(false, error);
-        if (probe.open(server.port(), kConnectTimeoutMs,
-                       [&server] { return server.isAlive(); })) {
-            connected = true;
-            break;
+    {
+        PhaseTimer timer("GDB server start/connect", request.timing, logTiming);
+        for (int attempt = 0; attempt < 2 && !connected; ++attempt) {
+            if (dapLink)
+                emitLog("Starting OpenOCD for DAPLink");
+            else
+                emitLog("Starting J-Link GDB server for " + request.device);
+            if (!server.start(config, &error))
+                return done(false, error);
+            if (probe.open(server.port(), kConnectTimeoutMs,
+                           [&server] { return server.isAlive(); })) {
+                connected = true;
+                break;
+            }
+            connectError = probe.lastError();
+            const std::string serverOutput = trim(server.output());
+            if (!serverOutput.empty())
+                connectError += '\n' + serverOutput;
+            const bool targetProblem = serverOutput.find(dapLink ? "Error:" : "Could not connect")
+                    != std::string::npos;
+            if (isCancelled() || targetProblem || server.isAlive())
+                break;
+            server.stop();
         }
-        connectError = probe.lastError();
-        const std::string serverOutput = trim(server.output());
-        if (!serverOutput.empty())
-            connectError += '\n' + serverOutput;
-        const bool targetProblem = serverOutput.find(dapLink ? "Error:" : "Could not connect")
-                != std::string::npos;
-        if (isCancelled() || targetProblem || server.isAlive())
-            break;
-        server.stop();
     }
     if (!connected)
         return done(false, isCancelled() ? cancelledMessage : connectError);
@@ -324,32 +333,41 @@ FlashResult runFlash(const FlashRequest &request, const FlashCallbacks &callback
 
     if (isCancelled())
         return done(false, cancelledMessage);
-    if (!probe.reset()) {
-        emitLog("Reset failed (" + probe.lastError() + "), trying to halt only");
-        if (!probe.halt())
-            return done(false, probe.lastError());
+    {
+        PhaseTimer timer("initial reset/halt", request.timing, logTiming);
+        if (!probe.reset()) {
+            emitLog("Reset failed (" + probe.lastError() + "), trying to halt only");
+            if (!probe.halt())
+                return done(false, probe.lastError());
+        }
     }
 
     bool success = false;
     std::string message;
+    auto verifyFirmware = [&](int from, int to) {
+        PhaseTimer timer("verify", request.timing, logTiming);
+        return FlashAlgo::verify(probe, firmware, phase(from, to), &message);
+    };
 
     switch (request.operation) {
     case Operation::Erase: {
-        FlashAlgo algo(probe, flm, request.ramAddress, request.ramSize, phase(0, 100));
+        FlashAlgo algo(probe, flm, request.ramAddress, request.ramSize, phase(0, 100),
+                       request.timing);
         success = algo.load() && algo.eraseChip();
         message = success ? "Erase completed" : algo.error();
         break;
     }
     case Operation::Program: {
         if (!useCommander) {
-            FlashAlgo algo(probe, flm, request.ramAddress, request.ramSize, phase(0, 50));
+            FlashAlgo algo(probe, flm, request.ramAddress, request.ramSize, phase(0, 50),
+                           request.timing);
             if (!algo.load() || !algo.program(firmware)) {
                 message = algo.error();
                 break;
             }
         }
         emitLog("Verifying");
-        if (!FlashAlgo::verify(probe, firmware, phase(50, 100), &message))
+        if (!verifyFirmware(50, 100))
             break;
         success = true;
         message = "Program completed and verified";
@@ -357,7 +375,7 @@ FlashResult runFlash(const FlashRequest &request, const FlashCallbacks &callback
     }
     case Operation::Verify:
         emitLog("Verifying");
-        success = FlashAlgo::verify(probe, firmware, phase(0, 100), &message);
+        success = verifyFirmware(0, 100);
         if (success)
             message = "Verify passed";
         break;
@@ -367,19 +385,24 @@ FlashResult runFlash(const FlashRequest &request, const FlashCallbacks &callback
         emitProgress(100);
 
     if (success && request.runAfter && request.operation != Operation::Erase) {
+        PhaseTimer timer("reset/run", request.timing, logTiming);
         // 复位后内核停在复位向量，随后 detach，J-Link 服务器会放开内核让程序跑起来
         // OpenOCD 在 detach 时不会放开内核，所以复位后要明确让它跑起来
         if (!probe.reset() || (dapLink && !probe.runFreely("resume"))) {
             message += "\nWarning: the target could not be reset: " + probe.lastError();
         }
     } else if (!success) {
+        PhaseTimer timer("reset after failure", request.timing, logTiming);
         // 失败/取消：内核可能还停在算法的 RAM 残片里，复位一次让目标回到干净的状态
         if (!probe.reset()) {
             emitLog("Reset after failure did not succeed: " + probe.lastError());
         }
     }
-    probe.close();
-    server.stop();
+    {
+        PhaseTimer timer("detach/cleanup", request.timing, logTiming);
+        probe.close();
+        server.stop();
+    }
     return done(success, message);
 }
 

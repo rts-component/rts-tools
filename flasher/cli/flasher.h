@@ -25,6 +25,7 @@ struct FlashRequest
     int speedKHz = 4000;
     bool useJLinkCommander = false;   // 用 JLinkExe 自带的下载/擦除，不需要 FLM（仅 J-Link 且芯片在其列表里）
     bool runAfter = true;             // 烧录/校验完成后复位让程序跑起来
+    bool timing = false;              // 输出分阶段耗时（诊断用，正常烧录关闭）
 };
 
 struct FlashResult

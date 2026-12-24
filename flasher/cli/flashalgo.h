@@ -27,7 +27,7 @@ class FlashAlgo
 {
 public:
     FlashAlgo(Probe &probe, const FlmFile &flm, uint32_t ramAddress, uint32_t ramSize,
-              const FlashCallbacks &callbacks);
+              const FlashCallbacks &callbacks, bool timing = false);
 
     // 检查 RAM 是否放得下算法/栈/页缓冲，并把算法写进 RAM
     bool load();
@@ -60,6 +60,7 @@ private:
     uint32_t m_ramAddress;
     uint32_t m_ramSize;
     FlashCallbacks m_callbacks;
+    bool m_timing = false;
 
     uint32_t m_codeAddress = 0;   // 算法镜像在 RAM 里的起始地址
     uint32_t m_staticBase = 0;    // 传给 R9

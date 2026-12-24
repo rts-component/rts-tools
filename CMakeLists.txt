@@ -73,6 +73,7 @@ add_library(rts-flasher-cli STATIC
     flasher/cli/gdbremoteprobe.h
     flasher/cli/probeserver.cpp
     flasher/cli/probeserver.h
+    flasher/cli/timing.h
     flasher/cli/flashalgo.cpp
     flasher/cli/flashalgo.h
     flasher/cli/flasher.cpp

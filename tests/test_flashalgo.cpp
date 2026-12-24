@@ -4,6 +4,7 @@
 
 #include <QtTest>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -288,6 +289,45 @@ private slots:
         QVERIFY(algo.load());
         QVERIFY(algo.program({{kFlash, pattern(0x500)}}));
         QCOMPARE(last, 100);
+    }
+
+    void logsPhaseTiming()
+    {
+        FakeProbe probe;
+        std::vector<std::string> logs;
+        FlashCallbacks callbacks;
+        callbacks.log = [&logs](const std::string &line) { logs.push_back(line); };
+        FlashAlgo algo(probe, m_flm, kRam, kRamSize, callbacks, true);
+        QVERIFY(algo.load());
+        QVERIFY(algo.program({{kFlash, pattern(0x100)}}));
+
+        const auto hasTiming = [&logs](const std::string &phase) {
+            const std::string prefix = "Timing: " + phase + ": ";
+            return std::any_of(logs.begin(), logs.end(), [&prefix](const std::string &line) {
+                return line.compare(0, prefix.size(), prefix) == 0
+                        && line.size() > prefix.size() + 3
+                        && line.compare(line.size() - 3, 3, " ms") == 0;
+            });
+        };
+        QVERIFY(hasTiming("flash algorithm load"));
+        QVERIFY(hasTiming("erase"));
+        QVERIFY(hasTiming("program"));
+    }
+
+    void timingIsDisabledByDefault()
+    {
+        FakeProbe probe;
+        std::vector<std::string> logs;
+        FlashCallbacks callbacks;
+        callbacks.log = [&logs](const std::string &line) { logs.push_back(line); };
+        FlashAlgo algo(probe, m_flm, kRam, kRamSize, callbacks);
+        QVERIFY(algo.load());
+        QVERIFY(algo.program({{kFlash, pattern(0x100)}}));
+
+        const auto hasTiming = [&logs](const std::string &line) {
+            return line.compare(0, 8, "Timing: ") == 0;
+        };
+        QVERIFY(!std::any_of(logs.begin(), logs.end(), hasTiming));
     }
 
     void verifyReportsFirstMismatch()

@@ -1,5 +1,7 @@
 #include "flasher/cli/flashalgo.h"
 
+#include "flasher/cli/timing.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <map>
@@ -44,12 +46,13 @@ std::string hex(uint32_t value)
 } // namespace
 
 FlashAlgo::FlashAlgo(Probe &probe, const FlmFile &flm, uint32_t ramAddress, uint32_t ramSize,
-                     const FlashCallbacks &callbacks)
+                     const FlashCallbacks &callbacks, bool timing)
     : m_probe(probe)
     , m_flm(flm)
     , m_ramAddress(ramAddress)
     , m_ramSize(ramSize)
     , m_callbacks(callbacks)
+    , m_timing(timing)
 {
 }
 
@@ -78,6 +81,8 @@ bool FlashAlgo::fail(const std::string &message)
 
 bool FlashAlgo::load()
 {
+    PhaseTimer timer("flash algorithm load", m_timing,
+                     [this](const std::string &line) { log(line); });
     m_codeAddress = m_ramAddress + kHeaderSize;
     const uint32_t imageEnd = m_codeAddress + alignUp(uint32_t(m_flm.image.size()), 4);
     const uint32_t stackStart = alignUp(imageEnd, 8);
@@ -227,24 +232,30 @@ bool FlashAlgo::program(const std::vector<FirmwareSegment> &segments)
     const int total = int(eraseSteps + pages.size());
     int done = 0;
 
-    if (!initAlgo(Erase))
-        return false;
-    if (chipErase) {
-        log("Erasing the whole chip");
-        uint32_t result = 0;
-        if (!call(m_flm.eraseChipOffset, {}, kChipEraseTimeoutMs, &result))
+    {
+        PhaseTimer timer("erase", m_timing,
+                         [this](const std::string &line) { log(line); });
+        if (!initAlgo(Erase))
             return false;
-        if (result != 0)
-            return fail("Chip erase failed (code " + std::to_string(result) + ")");
-        reportProgress(++done, total);
-    } else {
-        log("Erasing " + std::to_string(sectors.size()) + " sector(s)");
-        if (!eraseSectors(sectors, &done, total))
+        if (chipErase) {
+            log("Erasing the whole chip");
+            uint32_t result = 0;
+            if (!call(m_flm.eraseChipOffset, {}, kChipEraseTimeoutMs, &result))
+                return false;
+            if (result != 0)
+                return fail("Chip erase failed (code " + std::to_string(result) + ")");
+            reportProgress(++done, total);
+        } else {
+            log("Erasing " + std::to_string(sectors.size()) + " sector(s)");
+            if (!eraseSectors(sectors, &done, total))
+                return false;
+        }
+        if (!uninitAlgo(Erase))
             return false;
     }
-    if (!uninitAlgo(Erase))
-        return false;
 
+    PhaseTimer timer("program", m_timing,
+                     [this](const std::string &line) { log(line); });
     log("Programming " + std::to_string(pages.size()) + " page(s) of "
         + std::to_string(m_flm.pageSize) + " bytes");
     if (!initAlgo(Program))
@@ -270,6 +281,8 @@ bool FlashAlgo::program(const std::vector<FirmwareSegment> &segments)
 
 bool FlashAlgo::eraseChip()
 {
+    PhaseTimer timer("erase", m_timing,
+                     [this](const std::string &line) { log(line); });
     if (!initAlgo(Erase))
         return false;
 
