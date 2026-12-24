@@ -44,12 +44,21 @@ target_include_directories(rts-common PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(rts-common PUBLIC Qt::Core Qt::Gui)
 rts_enable_warnings(rts-common)
 
-# ARM Flash 烧录的非界面部分：FLM/固件解析、GDB 探针、算法执行；单元测试也链接它
-add_library(rts-flash STATIC
+# ARM Memory Analyzer 的纯解析/统计逻辑（ELF/AXF、DWARF、MAP），不依赖界面
+add_library(rts-analyzer STATIC
+    analyzer/buildanalysis.cpp
+    analyzer/buildanalysis.h
     flash/elf32.cpp
     flash/elf32.h
     flash/dwarf.cpp
     flash/dwarf.h
+)
+target_include_directories(rts-analyzer PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(rts-analyzer PUBLIC Qt::Core)
+rts_enable_warnings(rts-analyzer)
+
+# ARM Flash 烧录的非界面部分：FLM/固件解析、GDB 探针、算法执行；单元测试也链接它
+add_library(rts-flash STATIC
     flash/armdebug.cpp
     flash/armdebug.h
     flash/flmfile.cpp
@@ -65,11 +74,9 @@ add_library(rts-flash STATIC
     flash/flashalgo.h
     flash/flashworker.cpp
     flash/flashworker.h
-    analyzer/buildanalysis.cpp
-    analyzer/buildanalysis.h
 )
 target_include_directories(rts-flash PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(rts-flash PUBLIC Qt::Core Qt::Network rts-common)
+target_link_libraries(rts-flash PUBLIC Qt::Core Qt::Network rts-common rts-analyzer)
 rts_enable_warnings(rts-flash)
 
 qt_add_executable(rts-tools
@@ -128,6 +135,28 @@ qt_add_executable(rts-tools
     plot/server/plotlauncher.cpp
     plot/server/plotlauncher.h
 )
+
+# 命令行版 ARM Memory Analyzer：供 VS Code 插件等外部工具调用。
+# 纯标准 C++（不使用 Qt），生成的可执行文件不链接任何 Qt 库，方便单独分发。
+add_library(rts-analyzer-cli STATIC
+    analyzer/cli/analysis.cpp
+    analyzer/cli/analysis.h
+    analyzer/cli/elf32.cpp
+    analyzer/cli/elf32.h
+    analyzer/cli/dwarf.cpp
+    analyzer/cli/dwarf.h
+    analyzer/cli/output.cpp
+    analyzer/cli/output.h
+)
+target_include_directories(rts-analyzer-cli PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+rts_enable_warnings(rts-analyzer-cli)
+
+add_executable(rts-mem-analyzer
+    analyzer/cli/main.cpp
+)
+target_link_libraries(rts-mem-analyzer PRIVATE rts-analyzer-cli)
+target_compile_definitions(rts-mem-analyzer PRIVATE RTS_TOOLS_VERSION="${PROJECT_VERSION}")
+rts_enable_warnings(rts-mem-analyzer)
 
 # 曲线查看器：独立进程（每个系列一个实例），崩溃不影响主程序
 qt_add_executable(rts-plot
@@ -261,7 +290,7 @@ if(UNIX AND NOT APPLE)
         BUILD_WITH_INSTALL_RPATH OFF)
 endif()
 
-install(TARGETS rts-tools rts-plot
+install(TARGETS rts-tools rts-plot rts-mem-analyzer
     BUNDLE  DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -279,7 +308,7 @@ if(UNIX AND NOT APPLE)
             DESTINATION share/doc/rts-tools)
     install(CODE "
         file(MAKE_DIRECTORY \"\$ENV{DESTDIR}/usr/bin\")
-        foreach(app rts-tools rts-plot)
+        foreach(app rts-tools rts-plot rts-mem-analyzer)
             file(CREATE_LINK ${CMAKE_INSTALL_PREFIX}/bin/\${app} \"\$ENV{DESTDIR}/usr/bin/\${app}\" SYMBOLIC)
         endforeach()
     ")

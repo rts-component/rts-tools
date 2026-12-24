@@ -4,7 +4,7 @@
 
 ![rts-tools 功能演示](rts-tools-intro.gif)
 
-串口调试与曲线查看工具集，包含两个可执行文件：
+串口调试与曲线查看工具集，包含三个可执行文件：
 
 - **`rts-tools`** — 串口收发 + 解包：把接收到的数据解析成数据列，支持文本 CSV 行和
   二进制协议帧（帧头/ID/长度/数据/校验），支持分组、高亮规则和曲线勾选；另含 ARM Flash 烧录、
@@ -16,6 +16,16 @@
   没有 MAP 时可用 AXF/ELF 内的 DWARF 调试信息归属源文件，并从节范围推断内存区域）。
 - **`rts-plot`** — 曲线查看器。每个勾选的"组"由 `rts-tools` 拉起一个独立进程，通过本地
   套接字接收采样数据；独立的进程边界保证单个图表崩溃不影响主程序。
+- **`rts-mem-analyzer`** — ARM Memory Analyzer 的命令行版，纯标准 C++ 实现、不依赖 Qt，
+  默认输出 JSON（供 VS Code 插件等外部工具解析），也可输出文本摘要：
+
+  ```sh
+  rts-mem-analyzer --elf firmware.elf --map firmware.map
+  rts-mem-analyzer firmware.elf firmware.map --format text --view files
+  ```
+
+  JSON 包含 `regions`（内存区域及 `.data` 初始值镜像占用）、`sections`、`symbols`、
+  `files`（按目标文件/源文件汇总 text/data/bss）和 `summary`/`warnings`。
 
 ## 目录结构
 
@@ -25,6 +35,7 @@ app/        主程序入口与主窗口（串口收发、接收日志）
 unpack/     解包：CSV 文本与二进制协议帧的解析、分组与数据面板
 pack/       组包：可保存的发送列表，支持文本 / Hex / 协议帧打包、结束符和连续发送
 analyzer/   ARM Memory Analyzer：ELF/AXF + GNU ld / Keil MAP / DWARF 解析、内存布局与按文件大小统计
+analyzer/cli/  命令行版 ARM Memory Analyzer（纯标准 C++，不依赖 Qt）
 highlight/  接收日志的高亮规则
 common/     rts-tools 与 rts-plot 共用：本地管道协议、端点清单、数据目录（静态库 rts-common）
 plot/server/  主程序侧：曲线数据出口（PlotServer）与图表进程管理（PlotLauncher）
