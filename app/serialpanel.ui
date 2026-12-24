@@ -77,14 +77,14 @@ QPushButton#openPortButton:pressed, QPushButton#sendButton:pressed {
     background-color: #0086bd;
     border-color: #0086bd;
 }
-QToolButton#updateButton, QToolButton#languageButton, QToolButton#settingsButton, QToolButton#aboutButton {
+QToolButton#updateButton, QToolButton#languageButton, QToolButton#settingsButton, QToolButton#skillsButton, QToolButton#aboutButton {
     background-color: #f7f7f7;
     border: 1px solid #d6d6d6;
     border-radius: 6px;
     padding: 8px;
     color: #2b2b2b;
 }
-QToolButton#updateButton:hover, QToolButton#languageButton:hover, QToolButton#settingsButton:hover, QToolButton#aboutButton:hover {
+QToolButton#updateButton:hover, QToolButton#languageButton:hover, QToolButton#settingsButton:hover, QToolButton#skillsButton:hover, QToolButton#aboutButton:hover {
     background-color: #e9f7fc;
     border-color: #009bdb;
 }
@@ -1124,6 +1124,28 @@ QGroupBox#statusBar QLabel {
             </property>
             <property name="text">
              <string>Settings backup</string>
+            </property>
+            <property name="toolButtonStyle">
+             <enum>Qt::ToolButtonStyle::ToolButtonTextUnderIcon</enum>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QToolButton" name="skillsButton">
+            <property name="minimumSize">
+             <size>
+              <width>130</width>
+              <height>76</height>
+             </size>
+            </property>
+            <property name="maximumSize">
+             <size>
+              <width>160</width>
+              <height>90</height>
+             </size>
+            </property>
+            <property name="text">
+             <string>Skills</string>
             </property>
             <property name="toolButtonStyle">
              <enum>Qt::ToolButtonStyle::ToolButtonTextUnderIcon</enum>

@@ -11,7 +11,7 @@ applyTo: "**"
 - `rts-tools`：主程序，负责串口 / RTT 收发、日志与高亮、解包与组包、Flasher 烧录、
   Watcher 在线变量监视、Mapper 构建内存分析，并把勾选曲线的采样点通过本地管道送出。
 - `Flasher_cli`：Flasher 命令行版，供脚本或外部工具完成烧录/擦除/校验，不链接 Qt。
-- `rts-mapper`：Mapper 命令行版，供脚本或 VS Code 插件等外部工具调用，不链接 Qt。
+- `mapper_cli`：Mapper 命令行版，供脚本或 VS Code 插件等外部工具调用，不链接 Qt。
 - `rts-plot`：独立曲线查看器进程。解包面板的每一行（组）对应一个 `rts-plot` 进程，
   进程隔离使单个图表崩溃不影响串口接收、日志和解包。
 - `rts-common`（静态库）：可执行文件共用的管道协议、端点清单、JSON 存储、路径、
@@ -19,15 +19,16 @@ applyTo: "**"
 - `rts-watcher`（静态库）：Watcher 在线监视的非界面逻辑（ELF/DWARF 符号与变量解析等），
   便于单元测试直接链接；探针与 GDB Server 管理复用 `rts-flasher-cli`。
 - `rts-flasher-cli`（静态库）：Flasher 的纯标准 C++ 烧录核心（固件/FLM 解析、GDB 远程协议、
-  探针服务器与外部进程管理、烧录算法执行），界面版、`Flasher_cli` 与单元测试共用，不依赖 Qt。
+  探针服务器与外部进程管理、烧录算法执行），界面版、`Flasher_cli` 与单元测试共用，
+  不依赖 Qt。
 - `rts-mapper-cli`（静态库）：Mapper 的纯标准 C++ 解析/统计核心，
-  界面版与命令行版共用，不依赖 Qt。
+  界面版、`mapper_cli` 与单元测试共用，不依赖 Qt。
 
 ## 目录与模块
 
 | 路径 | 职责 |
 | --- | --- |
-| `app/` | `main.cpp` 入口；`SerialPanel` 主界面（串口/RTT、收发、定时发送、设置备份、语言切换）；`RttSession` 通过 J-Link / OpenOCD 提供 RTT socket；`ReceiveLogView` 日志显示与高亮；`LogFile` 接收内容落盘；`UpdateChecker` 与 `UpdateDialog` 检查更新 |
+| `app/` | `main.cpp` 入口；`SerialPanel` 主界面（串口/RTT、收发、定时发送、设置备份、AI Skills 提示词、语言切换）；`RttSession` 通过 J-Link / OpenOCD 提供 RTT socket；`ReceiveLogView` 日志显示与高亮；`LogFile` 接收内容落盘；`UpdateChecker` 与 `UpdateDialog` 检查更新 |
 | `unpack/` | 解包：`csvparser` 文本 CSV 行；`protocolparser` 二进制帧定义、切帧、校验、位分组与组包；`unpackconfig` 配置模型与 JSON；`UnpackPanel` 面板与曲线同步；`UnpackRowList` 行列表控件；`protocol*`/`*dialog` 编辑对话框 |
 | `pack/` | 组包发送：`PackConfig`/`PackFormat`/`PackRow` 配置模型与 JSON；`PackPanel` 发送列表、格式管理、连续发送与结束符 |
 | `highlight/` | 接收日志高亮规则模型与编辑对话框 |
@@ -115,7 +116,7 @@ applyTo: "**"
 
 - `MapperPanel` 接收 ELF 与 MAP 文件路径，配置保存在
   `<数据目录>/settings/mapper.json`。界面通过 `rts-mapper-cli` 静态库直接调用
-  `MapperCli::analyze()`，与 `rts-mapper` 命令行版共用同一套纯 C++ 解析核心。
+  `MapperCli::analyze()`，与 `mapper_cli` 命令行版共用同一套纯 C++ 解析核心。
 - `MapperCli::analyze()` 解析 ELF 的节表、符号表和 `PT_LOAD` 程序头，过滤非 `SHF_ALLOC` 节、
   `STT_SECTION`/`STT_FILE` 与 ARM `$` 映射符号，并按节属性划分 Text/Data/BSS
   （不可写节归 Text，可写 NOBITS 归 BSS，其余可写节归 Data）；Thumb 函数符号地址会清除 bit0。
@@ -141,6 +142,23 @@ applyTo: "**"
   Size/Used/Free，符号行可勾选并在状态栏汇总数量和大小；视图二 **By File** 按目标文件
   显示 Text/Data/BSS，展开可看该文件下的符号。两个视图都支持点击表头排序，`By File`
   默认按文件名升序，按 Text/Data/BSS 列可排序。
+
+### AI Skills
+
+- `resources/skills/rts-flasher-skill/SKILL.md` 与
+  `resources/skills/mapper_cli-skill/SKILL.md` 是随主程序嵌入的资源
+  （`:/skills/rts-flasher-skill/SKILL.md`、`:/skills/mapper_cli-skill/SKILL.md`），
+  指导外部 AI 客户端直接调用命令行工具。
+- Flasher Skill 说明 `Flasher_cli` 的 program/erase/verify 命令、参数、日志与退出码，
+  要求首次硬件操作先询问仿真器类型与 J-Link 芯片型号、无需额外确认写操作、编程后校验。
+- Mapper Skill 说明 `mapper_cli` 的 JSON 输出、文本视图、ELF/MAP 输入和缺少 MAP 的告警处理。
+- 主界面 Help 页的 `Skills` 按钮调用 `flasherCliExecutablePath()` /
+  `mapperExecutablePath()` 找到与主程序同目录（或 PATH）的 `Flasher_cli` 与
+  `mapper_cli`，把 Skill 中的 `{{FLASHER_CLI_EXECUTABLE}}` 与
+  `{{RTS_MAPPER_EXECUTABLE}}` 替换成实际绝对路径后，连同提示词一起复制到剪贴板并显示，
+  让 AI 客户端只安装 `rts-flasher-skill` 与 `mapper_cli-skill` 两个 Skill。
+- 安装时分别复制到 `share/rts-tools/skills/rts-flasher-skill/` 与
+  `share/rts-tools/skills/mapper_cli-skill/`（替换为安装路径下的 CLI 可执行文件路径）。
 
 ## 未参与构建的目录
 

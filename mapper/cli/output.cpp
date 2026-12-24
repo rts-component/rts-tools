@@ -310,7 +310,7 @@ std::string toJson(const BuildAnalysis &analysis, const std::string &elfPath,
     writer.key("schemaVersion");
     writer.intValue(1);
     writer.key("tool");
-    writer.stringValue("rts-mapper");
+    writer.stringValue("mapper_cli");
     writer.key("version");
     writer.stringValue(toolVersion);
     writer.key("elf");
@@ -476,7 +476,7 @@ std::string toText(const BuildAnalysis &analysis, const std::string &elfPath,
     const bool showFiles = view == "all" || view == "files";
 
     std::vector<std::string> lines;
-    lines.push_back("rts-mapper " + toolVersion);
+    lines.push_back("mapper_cli " + toolVersion);
     lines.push_back("ELF: " + elfPath);
     lines.push_back("MAP: " + (mapPath.empty() ? std::string("(none)") : mapPath));
     lines.push_back("");

@@ -20,7 +20,7 @@ cmake --build build
 
 常用目标：
 
-- `rts-tools`、`rts-plot`、`rts-mapper`、`Flasher_cli`：可执行文件；
+- `rts-tools`、`rts-plot`、`mapper_cli`、`Flasher_cli`：可执行文件；
 - `rts-common`、`rts-watcher`、`rts-mapper-cli`、`rts-flasher-cli`：静态库（`rts-watcher` 包含 Watcher 的非界面逻辑；`rts-mapper-cli` 与 `rts-flasher-cli` 分别为 Mapper 与 Flasher 的纯标准 C++ 核心，不依赖 Qt）；
 - `update_translations`：用 lupdate 把界面文字提取到 `.ts`；
 - `package`：在 Linux 上生成 deb 包（需 Release 配置）；

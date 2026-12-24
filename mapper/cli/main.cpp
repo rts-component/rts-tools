@@ -21,7 +21,7 @@
 
 namespace {
 
-constexpr const char *kProgramName = "rts-mapper";
+constexpr const char *kProgramName = "mapper_cli";
 constexpr const char *kVersion = RTS_TOOLS_VERSION;
 
 void writeStdout(const std::string &text)
@@ -48,7 +48,7 @@ int usageError(const std::string &message)
 void printHelp()
 {
     writeStdout(
-            "Usage: rts-mapper [options] <elf> [map]\n"
+            "Usage: mapper_cli [options] <elf> [map]\n"
             "\n"
             "Analyze ARM ELF/AXF and linker MAP files without the GUI.\n"
             "Outputs JSON by default for integration with editors such as VS Code.\n"

@@ -27,16 +27,22 @@
   ```
 
   完整参数见 `Flasher_cli --help`。
-- **`rts-mapper`** — Mapper 的命令行版，与界面版共用同一套纯标准 C++
+- **`mapper_cli`** — Mapper 的命令行版，与界面版共用同一套纯标准 C++
   解析核心、不依赖 Qt，默认输出 JSON（供 VS Code 插件等外部工具解析），也可输出文本摘要：
 
   ```sh
-  rts-mapper --elf firmware.elf --map firmware.map
-  rts-mapper firmware.elf firmware.map --format text --view files
+  mapper_cli --elf firmware.elf --map firmware.map
+  mapper_cli firmware.elf firmware.map --format text --view files
   ```
 
   JSON 包含 `regions`（内存区域及 `.data` 初始值镜像占用）、`sections`、`symbols`、
   `files`（按目标文件/源文件汇总 text/data/bss）和 `summary`/`warnings`。
+- **AI Skills** — `resources/skills/rts-flasher-skill` 与
+  `resources/skills/mapper_cli-skill` 提供可直接安装到 AI 客户端的 Skill，分别指导 AI
+  直接调用 `Flasher_cli` 与 `mapper_cli` 完成烧录、擦除、校验和 ELF/MAP 分析（首次硬件
+  操作先询问仿真器类型和 J-Link 芯片型号；默认读写，无需额外确认）。主界面 Help 页的
+  **Skills** 按钮会生成包含本机这两个 CLI 路径和内置 `SKILL.md` 内容的提示词，点击后自动
+  复制并显示，可直接粘贴给 AI 助手安装 Skill。
 
 ## 目录结构
 
@@ -54,7 +60,7 @@ highlight/  接收日志的高亮规则
 common/     rts-tools 与 rts-plot 共用：本地管道协议、端点清单、数据目录（静态库 rts-common）
 plot/server/  主程序侧：曲线数据出口（PlotServer）与图表进程管理（PlotLauncher）
 plot/viewer/  rts-plot：连接、数据表与绘图窗口
-resources/  图标、Windows 资源模板、翻译
+resources/  图标、Windows 资源模板、翻译、随程序嵌入 Help 提示词的 AI Skill（resources/skills/rts-flasher-skill 与 resources/skills/mapper_cli-skill）
 tools/      开发脚本（如 make_icons.py 生成图标）
 resources/desktop/  Linux 桌面入口
 ```

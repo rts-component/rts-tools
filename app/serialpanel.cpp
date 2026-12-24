@@ -15,6 +15,7 @@
 #define RTS_TOOLS_GIT_SHA ""
 #endif
 
+#include <QClipboard>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDateTime>
@@ -23,6 +24,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFontMetrics>
+#include <QGuiApplication>
 #include <QIcon>
 #include <QAction>
 #include <QActionGroup>
@@ -147,6 +149,7 @@ SerialPanel::SerialPanel(QWidget *parent)
     setupLanguageButton();
     setupSettingsButton();
     setupAboutButton();
+    setupSkillsButton();
     setupUpdateButton();
 
     m_logView = new ReceiveLogView(ui->receiveLog, this);
@@ -473,6 +476,144 @@ void SerialPanel::showAbout()
     dialog.exec();
 }
 
+void SerialPanel::setupSkillsButton()
+{
+    // Skills 图标：中心节点连接三个工具节点
+    QPixmap icon(24, 24);
+    icon.fill(Qt::transparent);
+    QPainter painter(&icon);
+    painter.setRenderHint(QPainter::Antialiasing);
+    const QColor color(QStringLiteral("#505259"));
+    painter.setPen(QPen(color, 1.6));
+    const QPointF center(12, 12);
+    const QPointF nodes[] = {QPointF(5, 6), QPointF(19, 6), QPointF(12, 20)};
+    for (const QPointF &node : nodes) {
+        painter.drawLine(center, node);
+        painter.setBrush(Qt::white);
+        painter.drawEllipse(node, 2.2, 2.2);
+    }
+    painter.setBrush(Qt::white);
+    painter.drawEllipse(center, 3.2, 3.2);
+    painter.end();
+
+    ui->skillsButton->setIcon(QIcon(icon));
+    ui->skillsButton->setIconSize(QSize(22, 22));
+    ui->skillsButton->setToolTip(tr("Copy the AI skills setup prompt for AI clients"));
+    connect(ui->skillsButton, &QToolButton::clicked, this, &SerialPanel::showSkillsDialog);
+}
+
+void SerialPanel::showSkillsDialog()
+{
+    const QString flasherExecutable =
+            QDir::toNativeSeparators(flasherCliExecutablePath());
+    const QString mapperExecutable = QDir::toNativeSeparators(mapperExecutablePath());
+    const auto readSkill = [](const QString &path) {
+        QFile skillFile(path);
+        if (!skillFile.open(QIODevice::ReadOnly | QIODevice::Text))
+            return QString();
+        return QString::fromUtf8(skillFile.readAll()).trimmed();
+    };
+    QString flasherSkill = readSkill(QStringLiteral(":/skills/rts-flasher-skill/SKILL.md"));
+    QString mapperSkill = readSkill(QStringLiteral(":/skills/mapper_cli-skill/SKILL.md"));
+    // Skill 中写明 CLI 可执行文件的绝对路径，剪贴板里的提示词直接是可用版本。
+    flasherSkill.replace(QStringLiteral("{{FLASHER_CLI_EXECUTABLE}}"), flasherExecutable);
+    mapperSkill.replace(QStringLiteral("{{RTS_MAPPER_EXECUTABLE}}"), mapperExecutable);
+    const QString missingSkill = tr("(Bundled rts-tools skill content is unavailable.)");
+    if (flasherSkill.isEmpty())
+        flasherSkill = missingSkill;
+    if (mapperSkill.isEmpty())
+        mapperSkill = missingSkill;
+
+    const QString prompt = tr(
+            "Please install the two accompanying rts-tools AI skills into your own skills "
+            "directory and verify them.\n"
+            "\n"
+            "Flasher CLI executable: %1\n"
+            "Mapper CLI executable: %2\n"
+            "\n"
+            "Steps:\n"
+            "1. Confirm both executables exist and run each with --version.\n"
+            "2. Locate the global skills directory used by your current client and install "
+            "two skills with IDs `rts-flasher-skill` and `mapper_cli-skill` from the two "
+            "SKILL.md sections at the end of this prompt. The sections already contain the "
+            "absolute executable paths above; install them as provided. For OpenCode, save "
+            "them as `~/.config/opencode/skills/rts-flasher-skill/SKILL.md` and "
+            "`~/.config/opencode/skills/mapper_cli-skill/SKILL.md`; for other clients, use "
+            "their standard global skills directory. Back up any existing skills with those "
+            "IDs before replacing them and do not modify unrelated skill files.\n"
+            "3. Reload or refresh the skills. Confirm both `rts-flasher-skill` and "
+            "`mapper_cli-skill` are discoverable, and verify that the executable paths in "
+            "the skills work.\n"
+            "4. Tell me which skill files you changed, how to undo them, and the "
+            "verification result.\n"
+            "\n"
+            "Hardware: before the first download, erase, or verification, ask me which probe "
+            "type to use (for example J-Link or DAPLink) and, for J-Link, the chip "
+            "model/device name. Do not assume a default probe or infer the chip model from "
+            "the firmware.\n"
+            "\n"
+            "Note: the skills invoke the local CLI tools directly. No separate confirmation "
+            "is needed before programming or erasing flash; use the hardware details I "
+            "provide.\n"
+            "\n"
+            "--- BEGIN rts-flasher-skill/SKILL.md ---\n"
+            "%3\n"
+            "--- END rts-flasher-skill/SKILL.md ---\n"
+            "\n"
+            "--- BEGIN mapper_cli-skill/SKILL.md ---\n"
+            "%4\n"
+            "--- END mapper_cli-skill/SKILL.md ---")
+                            .arg(flasherExecutable, mapperExecutable, flasherSkill,
+                                 mapperSkill);
+
+    // 点击 Help 里的 Skills 按钮即把提示词放进剪贴板，打开对话框方便查看或再次复制。
+    QGuiApplication::clipboard()->setText(prompt);
+
+    IndependentDialog dialog(this);
+    dialog.setWindowTitle(tr("AI Skills"));
+    auto *introLabel = new QLabel(
+            tr("rts-tools provides two AI skills so AI assistants can analyze firmware and "
+               "operate Flasher tools through the local CLI executables. Paste the prompt "
+               "below into your AI assistant; it can install both skills in its own "
+               "configuration and verify them."),
+            &dialog);
+    introLabel->setWordWrap(true);
+    auto *pathLabel =
+            new QLabel(tr("Flasher CLI: %1\nMapper CLI: %2")
+                               .arg(flasherExecutable, mapperExecutable),
+                       &dialog);
+    pathLabel->setWordWrap(true);
+    pathLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+
+    auto *promptEdit = new QPlainTextEdit(&dialog);
+    promptEdit->setReadOnly(true);
+    promptEdit->setPlainText(prompt);
+    promptEdit->setMinimumHeight(320);
+
+    auto *statusLabel =
+            new QLabel(tr("Prompt copied to clipboard. Paste it into your AI assistant."),
+                       &dialog);
+    statusLabel->setWordWrap(true);
+
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    auto *copyButton = buttons->addButton(tr("Copy prompt"), QDialogButtonBox::ActionRole);
+    copyButton->setDefault(true);
+    connect(copyButton, &QPushButton::clicked, &dialog, [prompt, statusLabel] {
+        QGuiApplication::clipboard()->setText(prompt);
+        statusLabel->setText(tr("Prompt copied to clipboard. Paste it into your AI assistant."));
+    });
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    auto *layout = new QVBoxLayout(&dialog);
+    layout->addWidget(introLabel);
+    layout->addWidget(pathLabel);
+    layout->addWidget(promptEdit, 1);
+    layout->addWidget(statusLabel);
+    layout->addWidget(buttons);
+    dialog.setMinimumWidth(640);
+    dialog.exec();
+}
+
 void SerialPanel::setupUpdateButton()
 {
     m_updateChecker = new UpdateChecker(this);
@@ -577,6 +718,7 @@ void SerialPanel::updateLanguageButton()
     }
     ui->languageButton->setToolTip(tr("Interface language"));
     ui->aboutButton->setToolTip(tr("About"));
+    ui->skillsButton->setToolTip(tr("Copy the AI skills setup prompt for AI clients"));
     updateUpdateButton();
 }
 

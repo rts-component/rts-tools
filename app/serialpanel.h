@@ -42,6 +42,8 @@ private:
 
     void setupLanguageButton();
     void setupAboutButton();
+    void setupSkillsButton();
+    void showSkillsDialog();
     void setupSettingsButton();
     void exportSettings();
     void importSettings();

@@ -13,8 +13,11 @@
   曲线数据出口。
 - `rts-plot`：独立进程的曲线查看器。解包面板中的每一行对应一个独立图表进程，
   通过本地管道接收采样数据，单个图表崩溃不影响主程序。
-- `rts-mapper`：Mapper 命令行版，不依赖 Qt。
+- `mapper_cli`：Mapper 命令行版，不依赖 Qt。
 - `Flasher_cli`：Flasher 烧录命令行版，不依赖 Qt。
+- `resources/skills/rts-flasher-skill/SKILL.md` 与
+  `resources/skills/mapper_cli-skill/SKILL.md`：随主程序嵌入 Help 页 Skills 提示词的两个
+  AI Skill，分别指导外部 AI 客户端直接调用 `Flasher_cli` 与 `mapper_cli`。
 
 公共代码拆成静态库 `rts-common` 与非界面逻辑库 `rts-watcher`（Watcher 监视）；
 纯标准 C++ 核心库 `rts-flasher-cli`（Flasher）与 `rts-mapper-cli`（Mapper）

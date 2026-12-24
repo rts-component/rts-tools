@@ -2430,6 +2430,86 @@ Hex mode accepts 0-9 and A-F only, e.g. 01 0A FF.</source>
         <source>Interface language</source>
         <translation>界面语言</translation>
     </message>
+    <message>
+        <source>Skills</source>
+        <translation>Skills</translation>
+    </message>
+    <message>
+        <source>Copy the AI skills setup prompt for AI clients</source>
+        <translation>复制用于 AI 客户端的 AI Skills 配置提示词</translation>
+    </message>
+    <message>
+        <source>AI Skills</source>
+        <translation>AI Skills</translation>
+    </message>
+    <message>
+        <source>rts-tools provides two AI skills so AI assistants can analyze firmware and operate Flasher tools through the local CLI executables. Paste the prompt below into your AI assistant; it can install both skills in its own configuration and verify them.</source>
+        <translation>rts-tools 提供两个 AI Skill，让 AI 助手可以通过本地命令行工具分析固件并使用 Flasher。把下面的提示词粘贴到你的 AI 助手中，它就能把两个 Skill 安装到自己的配置中并完成验证。</translation>
+    </message>
+    <message>
+        <source>Flasher CLI: %1
+Mapper CLI: %2</source>
+        <translation>Flasher CLI：%1
+Mapper CLI：%2</translation>
+    </message>
+    <message>
+        <source>(Bundled rts-tools skill content is unavailable.)</source>
+        <translation>（内置的 rts-tools Skill 内容不可用。）</translation>
+    </message>
+    <message>
+        <source>Prompt copied to clipboard. Paste it into your AI assistant.</source>
+        <translation>提示词已复制到剪贴板，请粘贴到你的 AI 助手。</translation>
+    </message>
+    <message>
+        <source>Copy prompt</source>
+        <translation>复制提示词</translation>
+    </message>
+    <message>
+        <source>Please install the two accompanying rts-tools AI skills into your own skills directory and verify them.
+
+Flasher CLI executable: %1
+Mapper CLI executable: %2
+
+Steps:
+1. Confirm both executables exist and run each with --version.
+2. Locate the global skills directory used by your current client and install two skills with IDs `rts-flasher-skill` and `mapper_cli-skill` from the two SKILL.md sections at the end of this prompt. The sections already contain the absolute executable paths above; install them as provided. For OpenCode, save them as `~/.config/opencode/skills/rts-flasher-skill/SKILL.md` and `~/.config/opencode/skills/mapper_cli-skill/SKILL.md`; for other clients, use their standard global skills directory. Back up any existing skills with those IDs before replacing them and do not modify unrelated skill files.
+3. Reload or refresh the skills. Confirm both `rts-flasher-skill` and `mapper_cli-skill` are discoverable, and verify that the executable paths in the skills work.
+4. Tell me which skill files you changed, how to undo them, and the verification result.
+
+Hardware: before the first download, erase, or verification, ask me which probe type to use (for example J-Link or DAPLink) and, for J-Link, the chip model/device name. Do not assume a default probe or infer the chip model from the firmware.
+
+Note: the skills invoke the local CLI tools directly. No separate confirmation is needed before programming or erasing flash; use the hardware details I provide.
+
+--- BEGIN rts-flasher-skill/SKILL.md ---
+%3
+--- END rts-flasher-skill/SKILL.md ---
+
+--- BEGIN mapper_cli-skill/SKILL.md ---
+%4
+--- END mapper_cli-skill/SKILL.md ---</source>
+        <translation>请把随附的两个 rts-tools AI Skill 安装到你自己的 skills 目录中，并完成验证。
+
+Flasher CLI 可执行文件：%1
+Mapper CLI 可执行文件：%2
+
+步骤：
+1. 确认两个可执行文件都存在，并分别运行它们查看 --version 输出。
+2. 找到你当前客户端使用的全局 skills 目录，并根据本提示词末尾的两段 SKILL.md 内容安装 ID 为 `rts-flasher-skill` 和 `mapper_cli-skill` 的两个 Skill。这两段内容已经包含上面的可执行文件绝对路径，请按原样安装。OpenCode 请分别保存为 `~/.config/opencode/skills/rts-flasher-skill/SKILL.md` 和 `~/.config/opencode/skills/mapper_cli-skill/SKILL.md`；其他客户端使用各自的全局 skills 目录。如果已存在相同 ID 的 Skill，请先备份再替换，并且不要修改无关的 Skill 文件。
+3. 重新加载或刷新 skills。确认 `rts-flasher-skill` 和 `mapper_cli-skill` 都能被发现，并验证 Skill 中的可执行文件路径可用。
+4. 告诉我你修改了哪些 Skill 文件、如何撤销，以及验证结果。
+
+硬件：在第一次下载、擦除或校验之前，先问我使用哪种类型的仿真器（例如 J-Link 或 DAPLink），以及使用 J-Link 时的芯片型号/设备名。不要假设默认仿真器，也不要根据固件推断芯片型号。
+
+注意：Skill 会直接调用本地命令行工具。烧录或擦除前不需要再向我确认，直接使用我提供的硬件信息即可。
+
+--- BEGIN rts-flasher-skill/SKILL.md ---
+%3
+--- END rts-flasher-skill/SKILL.md ---
+
+--- BEGIN mapper_cli-skill/SKILL.md ---
+%4
+--- END mapper_cli-skill/SKILL.md ---</translation>
+    </message>
 </context>
 <context>
     <name>UnpackGroupDialog</name>

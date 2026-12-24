@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.19)
-project(rts-tools VERSION 0.3.3 LANGUAGES CXX)
+project(rts-tools VERSION 0.3.4 LANGUAGES CXX)
 
 # 发行版的 Qt 插件本身没有 RPATH，Qt 部署脚本里 CMake 内置的 RPATH_SET 写不进去，
 # Linux 上要用 patchelf（构建机需安装，必须在 find_package 之前设置）
@@ -166,12 +166,12 @@ add_library(rts-mapper-cli STATIC
 target_include_directories(rts-mapper-cli PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 rts_enable_warnings(rts-mapper-cli)
 
-add_executable(rts-mapper
+add_executable(mapper_cli
     mapper/cli/main.cpp
 )
-target_link_libraries(rts-mapper PRIVATE rts-mapper-cli)
-target_compile_definitions(rts-mapper PRIVATE RTS_TOOLS_VERSION="${PROJECT_VERSION}")
-rts_enable_warnings(rts-mapper)
+target_link_libraries(mapper_cli PRIVATE rts-mapper-cli)
+target_compile_definitions(mapper_cli PRIVATE RTS_TOOLS_VERSION="${PROJECT_VERSION}")
+rts_enable_warnings(mapper_cli)
 
 # 曲线查看器：独立进程（每个系列一个实例），崩溃不影响主程序
 qt_add_executable(rts-plot
@@ -205,6 +205,15 @@ qt_add_resources(rts-tools "theme"
 qt_add_resources(rts-plot "theme"
     PREFIX "/theme"
     FILES ${rts_plot_images}
+)
+
+# Help 页生成 AI Skills 提示词时，把随程序分发的 skill 内容一并嵌入提示词。
+qt_add_resources(rts-tools "ai_skills"
+    PREFIX "/skills"
+    BASE resources/skills
+    FILES
+        resources/skills/rts-flasher-skill/SKILL.md
+        resources/skills/rts-mapper-skill/SKILL.md
 )
 
 # Windows 上给 exe 加图标（Linux 用窗口图标 + 安装到 hicolor 图标目录）
@@ -307,7 +316,7 @@ if(UNIX AND NOT APPLE)
         BUILD_WITH_INSTALL_RPATH OFF)
 endif()
 
-install(TARGETS rts-tools rts-plot rts-mapper Flasher_cli
+install(TARGETS rts-tools rts-plot mapper_cli Flasher_cli
     BUNDLE  DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -319,13 +328,27 @@ if(UNIX AND NOT APPLE)
             DESTINATION /usr/share/icons/hicolor/256x256/apps)
     install(FILES resources/desktop/rts-tools.desktop resources/desktop/rts-plot.desktop
             DESTINATION /usr/share/applications)
+    # 安装时把 Skill 里的 CLI 可执行文件占位符替换成本机安装路径
+    install(CODE "
+        foreach(skill rts-flasher-skill rts-mapper-skill)
+            file(READ \"${CMAKE_CURRENT_SOURCE_DIR}/resources/skills/\${skill}/SKILL.md\" skill_content)
+            string(REPLACE \"{{FLASHER_CLI_EXECUTABLE}}\"
+                           \"${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}/Flasher_cli\"
+                           skill_content \"\${skill_content}\")
+            string(REPLACE \"{{RTS_MAPPER_EXECUTABLE}}\"
+                           \"${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_BINDIR}/mapper_cli\"
+                           skill_content \"\${skill_content}\")
+            file(MAKE_DIRECTORY \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/rts-tools/skills/\${skill}\")
+            file(WRITE \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/rts-tools/skills/\${skill}/SKILL.md\" \"\${skill_content}\")
+        endforeach()
+    ")
     # 随包分发的 Qt 是 LGPLv3，许可证与声明必须一起装进安装目录
     install(FILES LICENSE THIRD-PARTY-NOTICES.md
                   LICENSES/LGPL-3.0.txt LICENSES/GPL-3.0.txt
             DESTINATION share/doc/rts-tools)
     install(CODE "
         file(MAKE_DIRECTORY \"\$ENV{DESTDIR}/usr/bin\")
-        foreach(app rts-tools rts-plot rts-mapper Flasher_cli)
+        foreach(app rts-tools rts-plot mapper_cli Flasher_cli)
             file(CREATE_LINK ${CMAKE_INSTALL_PREFIX}/bin/\${app} \"\$ENV{DESTDIR}/usr/bin/\${app}\" SYMBOLIC)
         endforeach()
     ")

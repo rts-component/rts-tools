@@ -157,7 +157,7 @@ bool sendAll(Socket s, const std::string &data, int timeoutMs = 3000)
             const int remaining = timeoutMs - int(elapsed);
             if (remaining <= 0)
                 return false;
-            if (waitSocket(s, true, std::min(remaining, kPollSliceMs)) < 0)
+            if (waitSocket(s, true, (std::min)(remaining, kPollSliceMs)) < 0)
                 return false;
             continue;
         }
@@ -511,8 +511,8 @@ bool GdbRemoteProbe::open(uint16_t port, int timeoutMs, const std::function<bool
                     closeSocketHandle(s);
                     return setError("The GDB server exited before accepting a connection");
                 }
-                const int slice = int(std::min<int64_t>(kPollSliceMs, timeoutMs - elapsed));
-                const int wait = waitSocket(s, true, std::max(1, slice));
+                const int slice = int((std::min<int64_t>)(kPollSliceMs, timeoutMs - elapsed));
+                const int wait = waitSocket(s, true, (std::max)(1, slice));
                 if (wait < 0) {
 #ifdef _WIN32
                     const int error = WSAGetLastError();
@@ -617,7 +617,7 @@ bool GdbRemoteProbe::fillBuffer(int timeoutMs)
         const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                 std::chrono::steady_clock::now() - start).count();
         const int remaining = timeoutMs - int(elapsed);
-        const int wait = waitSocket(m_socket, false, std::max(0, remaining));
+        const int wait = waitSocket(m_socket, false, (std::max)(0, remaining));
         if (wait < 0) {
 #ifndef _WIN32
             if (errno == EINTR)
@@ -929,7 +929,7 @@ bool GdbRemoteProbe::waitHalted(int timeoutMs)
             interrupt(); // 超时：把内核强制停住，免得它在后台继续跑
             return setError("Timed out waiting for the target to stop");
         }
-        if (!receivePacket(&reply, std::min(remaining, kPollSliceMs)))
+        if (!receivePacket(&reply, (std::min)(remaining, kPollSliceMs)))
             continue; // 这一小段没有数据，回到循环检查取消和总超时
 
         if (isStopReply(reply)) {
@@ -947,9 +947,9 @@ bool GdbRemoteProbe::readMemory(std::uint32_t address, int length,
                                 std::vector<std::uint8_t> *out)
 {
     out->clear();
-    const int chunk = std::max(16, (m_packetSize - 16) / 2); // 回复是十六进制，一字节占两个字符
+    const int chunk = (std::max)(16, (m_packetSize - 16) / 2); // 回复是十六进制，一字节占两个字符
     for (int done = 0; done < length;) {
-        const int count = std::min(chunk, length - done);
+        const int count = (std::min)(chunk, length - done);
         std::string reply;
         if (!transact("m" + hexValue(address + uint32_t(done)) + ","
                               + hexValue(uint32_t(count)),
@@ -973,9 +973,9 @@ bool GdbRemoteProbe::readMemory(std::uint32_t address, int length,
 bool GdbRemoteProbe::writeMemory(std::uint32_t address,
                                  const std::vector<std::uint8_t> &data)
 {
-    const int chunk = std::max(16, (m_packetSize - 48) / 2);
+    const int chunk = (std::max)(16, (m_packetSize - 48) / 2);
     for (std::size_t done = 0; done < data.size();) {
-        const int count = std::min(chunk, int(data.size()) - int(done));
+        const int count = (std::min)(chunk, int(data.size()) - int(done));
         const std::string bytes(reinterpret_cast<const char *>(data.data() + done),
                                 std::size_t(count));
         const std::string request = "M" + hexValue(address + uint32_t(done)) + ","
