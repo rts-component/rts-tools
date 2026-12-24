@@ -2,6 +2,8 @@
 
 [![build](https://github.com/rts-component/rts-tools/actions/workflows/build.yml/badge.svg)](https://github.com/rts-component/rts-tools/actions/workflows/build.yml)
 
+![rts-tools 功能演示](rts-tools-intro.gif)
+
 串口调试与曲线查看工具集，包含两个可执行文件：
 
 - **`rts-tools`** — 串口收发 + 解包：把接收到的数据解析成数据列，支持文本 CSV 行和
